@@ -10,6 +10,7 @@ Short notes. One topic per section.
 - [Navigation](#navigation)
   - [Stack, drawer, and tabs](#stack-drawer-and-tabs)
   - [Navigation methods](#navigation-methods)
+  - [Deep linking](#deep-linking)
 
 ## Setup
 
@@ -321,4 +322,116 @@ flowchart TD
   kind -->|"clear the past"| wipe
   kind -->|"go backward"| back
   kind -->|"side menu"| menu
+```
+
+### Deep linking
+
+A URL opens the app on one screen. The scheme chooses the app. React Navigation chooses the screen from the path.
+
+`expo-linking` is not required for this standalone setup. `NavigationContainer` reads the URL through React Native `Linking` when it receives `linking`.
+
+#### Steps
+
+1. Add `"scheme": "marigold"` in `app.json`.
+2. Run `npx expo prebuild`, then `npx expo run:ios`.
+3. Confirm `marigold` in `ios/Marigold/Info.plist`, under `CFBundleURLSchemes`.
+4. Open `marigold://hotel/palm-house`. The app opens. Before the linking config, the screen stays where it was.
+5. Add `src/navigation/linking.ts` and pass it as `linking={linking}` on `NavigationContainer`.
+6. Open the same URL again. The hotel screen opens.
+
+#### Scheme
+
+**What it does.** `"scheme": "marigold"` names the URL prefix this app claims. A link such as `marigold://hotel/palm-house` is then addressed to Marigold.
+
+**Why it is required.** iOS and Android open an app for a custom URL only if that app has registered the scheme. Before this step, `app.json` had no scheme. The generated iOS file `ios/Marigold/Info.plist` registered only `com.anonymous.rnapppractice`, which Expo uses when `scheme` is missing: the bundle identifier. Android’s `AndroidManifest.xml` had no custom-scheme intent filter, so an Android link had nothing to match until the scheme was generated.
+
+**Under the hood.** `scheme` is build-time config. Expo’s SDK 58 docs say it has no effect in Expo Go. Changing `app.json` does not change the installed app. The scheme has to be written into the native project by `prebuild`. A JavaScript reload does not write it.
+
+Now `app.json` has `"scheme": "marigold"`. `Info.plist` registers `marigold` and `com.anonymous.rnapppractice`. `AndroidManifest.xml` has an intent filter for `marigold`. `/ios` is gitignored, so `Info.plist` can be missing from the file tree.
+
+#### Config
+
+The object is typed as `LinkingOptions<RootStackParamList>`, so the keys under `screens` are root-stack names.
+
+```ts
+import { LinkingOptions } from "@react-navigation/native";
+import { RootStackParamList } from "./types";
+
+export const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ["marigold://"],
+  config: {
+    initialRouteName: "Main",
+    screens: {
+      Main: {
+        screens: {
+          Tabs: {
+            screens: {
+              Home: "home",
+              Bookings: "bookings",
+              Saved: "saved",
+            },
+          },
+        },
+      },
+      Search: "search",
+      Results: "results",
+      HotelDetails: "hotel/:hotelId",
+      BookingDetails: "booking/:bookingId",
+      Profile: "profile",
+      Help: "help",
+      Language: "language",
+      Referral: "referral",
+    },
+  },
+};
+```
+
+```tsx
+<NavigationContainer theme={navTheme} linking={linking}>
+```
+
+| Part | How it is written |
+| --- | --- |
+| `prefixes` | `["marigold://"]`. This is the start of a URL the config accepts. React Navigation strips it and matches the rest. |
+| `screens` | Copies the navigator tree. A key is the screen name. The value is the path, or another `screens` object when that screen holds a navigator. |
+| `Main` and `Tabs` | Each holds a navigator, so each has `screens` and no path. They add no URL segment. |
+| A string path | `Home: "home"`, `Saved: "saved"`, `Profile: "profile"`. The path is the string, not the screen name. |
+| A `:param` | `HotelDetails: "hotel/:hotelId"` matches `hotel/palm-house` and sets `hotelId` to `palm-house`. `booking/:bookingId` does the same for `bookingId`. |
+| `initialRouteName` | `"Main"` on the root config. A path that opens another stack screen keeps `Main` underneath, so Back returns to the tabs. |
+| `linking` | Passed to `NavigationContainer`. That is what turns this map on. |
+
+`prefixes` is stripped first. `marigold://hotel/palm-house` becomes `hotel/palm-house`. `:hotelId` becomes `route.params.hotelId`.
+
+| URL | Opens | Tab bar |
+| --- | --- | --- |
+| `marigold://home` | Home tab | stays |
+| `marigold://bookings` | Bookings tab | stays |
+| `marigold://saved` | Saved tab | stays |
+| `marigold://hotel/palm-house` | HotelDetails, `hotelId` is `palm-house` | hidden |
+| `marigold://booking/b-goa` | BookingDetails, `bookingId` is `b-goa` | hidden |
+| `marigold://profile` | Profile | hidden |
+
+#### Try it
+
+```bash
+npx uri-scheme open marigold://hotel/palm-house --ios
+xcrun simctl openurl booted "marigold://hotel/palm-house"
+```
+
+#### Pitfalls
+
+- The scheme has no effect in Expo Go. Expo Go uses `exp://` and `/--/` before the path.
+- A screen left out of `screens` has no URL.
+- The names must match the navigators: `Main`, `Tabs`, `Home`, `Bookings`, `Saved`.
+
+```mermaid
+flowchart TD
+  url["marigold://hotel/palm-house"]
+  scheme["Info.plist has marigold: app opens"]
+  map{"linking config matches the path?"}
+  hotel["hotel/:hotelId opens HotelDetails"]
+  stay["No match: app opens, screen stays"]
+  url --> scheme --> map
+  map -->|"yes"| hotel
+  map -->|"no config or unknown path"| stay
 ```

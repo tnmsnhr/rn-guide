@@ -16,6 +16,8 @@ import { ResultsScreen } from "../screens/ResultsScreen";
 import { SavedScreen } from "../screens/SavedScreen";
 import { SearchScreen } from "../screens/SearchScreen";
 import { colors } from "../theme";
+import { linking } from "./linking";
+
 import type {
   DrawerParamList,
   RootStackParamList,
@@ -78,7 +80,7 @@ function DrawerNavigator() {
 
 export function RootNavigator() {
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer theme={navTheme} linking={linking}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,

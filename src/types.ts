@@ -26,6 +26,15 @@ export type Hotel = {
   address: string;
   room: string;
   reviews: Review[];
+  stayTotal?: number;
+  stayCheckIn?: string;
+  stayCheckOut?: string;
+  taxesIncluded?: boolean | null;
+  extraTaxesUsd?: number;
+  bookingUrl?: string;
+  checkedAt?: string;
+  stars?: number | null;
+  photosReady?: boolean;
 };
 
 export type BookingStatus = 'upcoming' | 'completed' | 'cancelled';
@@ -41,6 +50,7 @@ export type Booking = {
   confirmation: string;
   bookedOn: string;
   guestName: string;
+  hotel?: Hotel;
 };
 
 export type UserProfile = {

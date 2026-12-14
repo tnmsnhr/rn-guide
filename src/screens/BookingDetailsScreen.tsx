@@ -4,19 +4,18 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guestsText, nightsText, TopBar } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { getHotel } from '../data/hotels';
 import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 import { formatLong, todayISO } from '../utils/dates';
-import { money, stayQuote } from '../utils/format';
+import { money, placeLabel, quoteStay, stayQuote } from '../utils/format';
 
 export function BookingDetailsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'BookingDetails'>>();
   const insets = useSafeAreaInsets();
-  const { copy, bookings, cancelBooking, user } = useApp();
+  const { copy, bookings, cancelBooking, user, lookupHotel } = useApp();
   const booking = bookings.find((item) => item.id === route.params.bookingId);
-  const hotel = booking ? getHotel(booking.hotelId) : undefined;
+  const hotel = booking ? (booking.hotel ?? lookupHotel(booking.hotelId)) : undefined;
 
   if (!booking || !hotel) {
     return (
@@ -27,7 +26,7 @@ export function BookingDetailsScreen() {
     );
   }
 
-  const quote = stayQuote(hotel.pricePerNight, booking.checkIn, booking.checkOut);
+  const quote = hotel.stayTotal != null ? quoteStay(hotel, booking.checkIn, booking.checkOut) : stayQuote(hotel.pricePerNight, booking.checkIn, booking.checkOut);
   const upcoming = booking.status === 'upcoming' && booking.checkOut >= todayISO();
   const statusLabel = booking.status === 'cancelled' ? copy.cancelled : upcoming ? copy.confirmed : copy.completed;
 
@@ -48,9 +47,7 @@ export function BookingDetailsScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
         <Image source={{ uri: hotel.images[0] }} style={styles.hero} />
         <Text style={styles.name}>{hotel.name}</Text>
-        <Text style={styles.place}>
-          {hotel.city}, {hotel.country}
-        </Text>
+        <Text style={styles.place}>{placeLabel(hotel)}</Text>
         <Pressable onPress={() => navigation.navigate('HotelDetails', { hotelId: hotel.id })}>
           <Text style={styles.link}>{copy.viewStay}</Text>
         </Pressable>

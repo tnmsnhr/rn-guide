@@ -1,8 +1,10 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { enrichStays, matchesCategory, searchStays, StaySearchError } from '../api/roomesto';
 import { createSeedBookings } from '../data/bookings';
+import { getHotel } from '../data/hotels';
 import { defaultUser } from '../data/user';
 import { dictionary, type Copy, type LanguageCode } from '../i18n';
-import type { Booking, SearchQuery, UserProfile } from '../types';
+import type { Booking, CategoryFilter, Hotel, SearchQuery, UserProfile } from '../types';
 import { addDays, startOfToday, toISODate, todayISO } from '../utils/dates';
 import { detectCity } from '../utils/location';
 
@@ -26,6 +28,18 @@ type AppContextValue = {
   locating: boolean;
   locationError: LocationError;
   detectLocation: () => Promise<string | null>;
+  lookupHotel: (id: string) => Hotel | undefined;
+  rememberHotels: (hotels: Hotel[]) => void;
+  homeStays: Hotel[];
+  nearbyStays: Hotel[];
+  homeLoading: boolean;
+  homeError: string | null;
+  loadHome: (category: CategoryFilter) => Promise<void>;
+  results: Hotel[];
+  resultsLoading: boolean;
+  resultsError: string | null;
+  searchStaysNow: () => Promise<void>;
+  enrichHotel: (id: string) => Promise<void>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -40,6 +54,11 @@ function initialSearch(): SearchQuery {
   };
 }
 
+function searchMessage(error: unknown): string {
+  if (error instanceof StaySearchError) return error.message;
+  return 'Could not load live stays.';
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile>(defaultUser);
   const [language, setLanguage] = useState<LanguageCode>('en');
@@ -49,10 +68,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [detectedCity, setDetectedCity] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<LocationError>(null);
+  const [catalog, setCatalog] = useState<Record<string, Hotel>>({});
+  const [homeStays, setHomeStays] = useState<Hotel[]>([]);
+  const [nearbyStays, setNearbyStays] = useState<Hotel[]>([]);
+  const [homeLoading, setHomeLoading] = useState(false);
+  const [homeError, setHomeError] = useState<string | null>(null);
+  const [results, setResults] = useState<Hotel[]>([]);
+  const [resultsLoading, setResultsLoading] = useState(false);
+  const [resultsError, setResultsError] = useState<string | null>(null);
+  const homeRequest = useRef(0);
+  const resultsRequest = useRef(0);
+  const catalogRef = useRef<Record<string, Hotel>>({});
 
   const updateUser = useCallback((patch: Partial<UserProfile>) => {
     setUser((current) => ({ ...current, ...patch }));
   }, []);
+
+  const rememberHotels = useCallback((hotels: Hotel[]) => {
+    setCatalog((current) => {
+      const next = { ...current };
+      for (const hotel of hotels) next[hotel.id] = hotel;
+      catalogRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const lookupHotel = useCallback(
+    (id: string) => catalog[id] ?? getHotel(id) ?? bookings.find((booking) => booking.hotel?.id === id)?.hotel,
+    [catalog, bookings],
+  );
 
   const toggleSaved = useCallback((id: string) => {
     setSavedIds((current) =>
@@ -73,6 +117,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       confirmation: `MG-${Math.floor(10000 + Math.random() * 90000)}`,
       bookedOn: todayISO(),
       status: 'upcoming',
+      hotel: draft.hotel ?? catalogRef.current[draft.hotelId] ?? getHotel(draft.hotelId),
     };
     setBookings((current) => [booking, ...current]);
     return booking;
@@ -100,6 +145,96 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const applyEnriched = useCallback(
+    (hotel: Hotel, target: 'home' | 'nearby' | 'results') => {
+      rememberHotels([hotel]);
+      const replace = (list: Hotel[]) => list.map((item) => (item.id === hotel.id ? hotel : item));
+      if (target === 'home') setHomeStays(replace);
+      if (target === 'nearby') setNearbyStays(replace);
+      if (target === 'results') setResults(replace);
+    },
+    [rememberHotels],
+  );
+
+  const loadHome = useCallback(
+    async (category: CategoryFilter) => {
+      const request = homeRequest.current + 1;
+      homeRequest.current = request;
+      const destination = detectedCity || user.city || 'Bengaluru';
+      setHomeLoading(true);
+      setHomeError(null);
+      try {
+        const stays = await searchStays({
+          destination,
+          checkIn: search.checkIn,
+          checkOut: search.checkOut,
+          guests: search.guests,
+          minPrice: category === 'Luxury' ? 140 : category === 'Beach' || category === 'Resort' ? undefined : 40,
+        });
+        if (homeRequest.current !== request) return;
+        const ranked = [...stays].sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || a.pricePerNight - b.pricePerNight);
+        const visible = ranked.filter((hotel) => matchesCategory(hotel, category));
+        const shown = visible.length ? visible : category === 'All' ? ranked : visible;
+        setHomeStays(shown);
+        rememberHotels(stays);
+        if (detectedCity) setNearbyStays(stays.filter((hotel) => matchesCategory(hotel, category)).slice(0, 8));
+        void enrichStays(shown, (hotel) => {
+          if (homeRequest.current !== request) return;
+          applyEnriched(hotel, 'home');
+          if (detectedCity) applyEnriched(hotel, 'nearby');
+        });
+      } catch (error) {
+        if (homeRequest.current !== request) return;
+        setHomeStays([]);
+        setHomeError(searchMessage(error));
+      } finally {
+        if (homeRequest.current === request) setHomeLoading(false);
+      }
+    },
+    [applyEnriched, detectedCity, rememberHotels, search.checkIn, search.checkOut, search.guests, user.city],
+  );
+
+  const searchStaysNow = useCallback(async () => {
+    const request = resultsRequest.current + 1;
+    resultsRequest.current = request;
+    setResultsLoading(true);
+    setResultsError(null);
+    try {
+      const stays = await searchStays({
+        destination: search.location,
+        checkIn: search.checkIn,
+        checkOut: search.checkOut,
+        guests: search.guests,
+      });
+      if (resultsRequest.current !== request) return;
+      setResults(stays);
+      rememberHotels(stays);
+      void enrichStays(stays, (hotel) => {
+        if (resultsRequest.current !== request) return;
+        applyEnriched(hotel, 'results');
+      });
+    } catch (error) {
+      if (resultsRequest.current !== request) return;
+      setResults([]);
+      setResultsError(searchMessage(error));
+    } finally {
+      if (resultsRequest.current === request) setResultsLoading(false);
+    }
+  }, [applyEnriched, rememberHotels, search.checkIn, search.checkOut, search.guests, search.location]);
+
+  const enrichHotel = useCallback(
+    async (id: string) => {
+      const hotel = catalogRef.current[id] ?? getHotel(id);
+      if (!hotel || hotel.photosReady || !hotel.bookingUrl) return;
+      const [enriched] = await enrichStays([hotel]);
+      rememberHotels([enriched]);
+      setHomeStays((list) => list.map((item) => (item.id === id ? enriched : item)));
+      setNearbyStays((list) => list.map((item) => (item.id === id ? enriched : item)));
+      setResults((list) => list.map((item) => (item.id === id ? enriched : item)));
+    },
+    [rememberHotels],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       user,
@@ -119,6 +254,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       locating,
       locationError,
       detectLocation,
+      lookupHotel,
+      rememberHotels,
+      homeStays,
+      nearbyStays,
+      homeLoading,
+      homeError,
+      loadHome,
+      results,
+      resultsLoading,
+      resultsError,
+      searchStaysNow,
+      enrichHotel,
     }),
     [
       user,
@@ -136,6 +283,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       locating,
       locationError,
       detectLocation,
+      lookupHotel,
+      rememberHotels,
+      homeStays,
+      nearbyStays,
+      homeLoading,
+      homeError,
+      loadHome,
+      results,
+      resultsLoading,
+      resultsError,
+      searchStaysNow,
+      enrichHotel,
     ],
   );
 

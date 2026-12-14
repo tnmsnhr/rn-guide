@@ -33,6 +33,7 @@ function seed(
     confirmation,
     bookedOn: shift(bookedOffset),
     guestName: defaultUser.name,
+    hotel: hotel ?? undefined,
   };
 }
 

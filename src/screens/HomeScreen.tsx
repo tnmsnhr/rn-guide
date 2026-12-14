@@ -1,13 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { DrawerActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HotelCard } from '../components/HotelCard';
 import { guestsText, type IconName } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { filterHotels, hotels } from '../data/hotels';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts } from '../theme';
 import { CATEGORIES, type CategoryFilter } from '../types';
@@ -27,14 +26,16 @@ export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { copy, user, search, locating, locationError, detectLocation, detectedCity } = useApp();
+  const { copy, user, search, locating, locationError, detectLocation, detectedCity, homeStays, nearbyStays, homeLoading, homeError, loadHome } =
+    useApp();
   const [category, setCategory] = useState<CategoryFilter>('All');
   const cardWidth = (width - 40 - 12) / 2;
-  const stays = useMemo(() => filterHotels('', category), [category]);
-  const nearby = useMemo(
-    () => (detectedCity ? filterHotels(detectedCity, category) : []),
-    [detectedCity, category],
-  );
+  const stays = homeStays;
+  const nearby = nearbyStays;
+
+  useEffect(() => {
+    void loadHome(category);
+  }, [category, loadHome]);
 
   const openSearch = () => navigation.navigate('Search');
   const searchNow = () => {
@@ -138,7 +139,9 @@ export function HomeScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{copy.nearYou}</Text>
               <Text style={styles.sectionMeta}>{detectedCity}</Text>
-              {nearby.length === 0 ? (
+              {homeLoading && nearby.length === 0 ? (
+                <ActivityIndicator color={colors.forest} style={styles.loader} />
+              ) : nearby.length === 0 ? (
                 <Text style={styles.note}>{copy.noNearby}</Text>
               ) : (
                 <ScrollView
@@ -164,11 +167,14 @@ export function HomeScreen() {
             <View>
               <Text style={styles.sectionTitle}>{category === 'All' ? copy.handpicked : copy[category]}</Text>
               <Text style={styles.sectionMeta}>
-                {stays.length} · {copy.sampleCatalog}
+                {homeLoading ? copy.loadingStays : `${stays.length} · ${copy.liveStays}`}
               </Text>
             </View>
-            <Text style={styles.count}>{hotels.length}</Text>
+            <Text style={styles.count}>{stays.length}</Text>
           </View>
+          {homeError ? <Text style={styles.error}>{homeError}</Text> : null}
+          {homeLoading && stays.length === 0 ? <ActivityIndicator color={colors.forest} style={styles.loader} /> : null}
+          {!homeLoading && !homeError && stays.length === 0 ? <Text style={styles.note}>{copy.noResults}</Text> : null}
         </View>
       }
       renderItem={({ item }) => (
@@ -258,7 +264,8 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 4 },
   sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.ink, letterSpacing: -0.4 },
   sectionMeta: { marginTop: 2, color: colors.muted, fontSize: 13, fontWeight: '600' },
-  note: { marginTop: 8, color: colors.muted, lineHeight: 20 },
+  note: { marginTop: 8, marginBottom: 12, color: colors.muted, lineHeight: 20 },
+  loader: { marginVertical: 18 },
   rail: { marginHorizontal: -20, marginTop: 12 },
   railContent: { paddingHorizontal: 20, gap: 12 },
   count: { color: colors.gold, fontWeight: '800', fontSize: 13 },

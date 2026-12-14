@@ -4,7 +4,6 @@ import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HotelCard } from '../components/HotelCard';
 import { useApp } from '../context/AppContext';
-import { getHotel } from '../data/hotels';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts } from '../theme';
 
@@ -12,8 +11,8 @@ export function SavedScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { copy, savedIds } = useApp();
-  const stays = savedIds.map((id) => getHotel(id)).filter((hotel) => hotel != null);
+  const { copy, savedIds, lookupHotel } = useApp();
+  const stays = savedIds.map((id) => lookupHotel(id)).filter((hotel) => hotel != null);
   const cardWidth = (width - 40 - 12) / 2;
 
   return (

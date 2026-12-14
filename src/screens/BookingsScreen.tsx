@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
-import { getHotel } from '../data/hotels';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts } from '../theme';
 import type { Booking } from '../types';
@@ -67,8 +66,8 @@ function Segment({ label, active, onPress }: { label: string; active: boolean; o
 }
 
 function BookingCard({ booking, onPress }: { booking: Booking; onPress: () => void }) {
-  const { copy } = useApp();
-  const hotel = getHotel(booking.hotelId);
+  const { copy, lookupHotel } = useApp();
+  const hotel = booking.hotel ?? lookupHotel(booking.hotelId);
   const today = todayISO();
   const label =
     booking.status === 'cancelled' ? copy.cancelled : booking.checkOut < today ? copy.completed : copy.confirmed;

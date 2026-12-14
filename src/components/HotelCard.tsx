@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { colors, shadow } from '../theme';
 import type { Hotel } from '../types';
-import { money } from '../utils/format';
+import { money, placeLabel } from '../utils/format';
 
 export function HotelCard({
   hotel,
@@ -37,12 +37,12 @@ export function HotelCard({
           {hotel.name}
         </Text>
         <Text style={styles.city} numberOfLines={1}>
-          {hotel.city}, {hotel.country}
+          {placeLabel(hotel)}
         </Text>
         <View style={styles.meta}>
           <Ionicons name="star" size={13} color={colors.star} />
-          <Text style={styles.rating}>{hotel.rating.toFixed(1)}</Text>
-          <Text style={styles.reviews}>({hotel.reviewCount})</Text>
+          <Text style={styles.rating}>{hotel.rating ? hotel.rating.toFixed(1) : '—'}</Text>
+          {hotel.reviewCount ? <Text style={styles.reviews}>({hotel.reviewCount})</Text> : null}
         </View>
         <Text style={styles.price}>
           {money(hotel.pricePerNight)}

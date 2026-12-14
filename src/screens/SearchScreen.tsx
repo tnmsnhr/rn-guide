@@ -76,7 +76,7 @@ export function SearchScreen() {
             <Text style={styles.labelInline}>{copy.guestsTitle}</Text>
             <Text style={styles.guestMeta}>{guestsText(search.guests, copy.guestLabel, copy.guestsLabel)}</Text>
           </View>
-          <Stepper value={search.guests} onChange={(guests) => setSearch({ guests })} />
+          <Stepper value={search.guests} max={6} onChange={(guests) => setSearch({ guests })} />
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>

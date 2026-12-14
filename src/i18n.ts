@@ -23,7 +23,7 @@ const en = {
   locating: 'Finding you…',
   handpicked: 'Handpicked stays',
   nearYou: 'Near you',
-  noNearby: 'No sample stays in this city yet. Try Goa, Paris, Kyoto, or Dubai.',
+  noNearby: 'No live stays came back for this city. Try Goa, Paris, or Dubai.',
   upcoming: 'Upcoming',
   past: 'Past',
   noUpcoming: 'No upcoming stays',
@@ -36,7 +36,7 @@ const en = {
   browse: 'Browse stays',
   results: 'Stays',
   noResults: 'Nothing matches that search',
-  noResultsHint: 'This catalog is a sample of 16 stays. Try Goa, Jaipur, Paris, Bali, Kyoto, or Dubai.',
+  noResultsHint: 'Try a city name such as Goa, Bengaluru, Paris, Bali, or Dubai.',
   sortRating: 'Top rated',
   sortPrice: 'Lowest price',
   perNight: 'night',
@@ -119,6 +119,12 @@ const en = {
   cancelBody: 'The booking moves to Past and is marked cancelled. No charge is made.',
   sampleCatalog: 'Sample catalog',
   guestsTitle: 'Guests',
+  liveStays: 'Live stays',
+  loadingStays: 'Loading live stays…',
+  searchFailed: 'Could not load stays',
+  viewLiveRate: 'Open live rate',
+  ratesChecked: 'Live prices can change until the stay is confirmed.',
+  taxesMayApply: 'Taxes may be extra',
 };
 
 export type Copy = { [K in keyof typeof en]: string };
@@ -495,7 +501,7 @@ export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
   en: [
     {
       q: 'Are these live hotel rates?',
-      a: 'No. Marigold uses a built-in catalog of 16 stays so you can practice search and booking without a paid inventory API.',
+      a: 'Search uses live Roomesto rates for the city, dates, and guests you pick. Confirming a stay in Marigold still only saves it on this device.',
     },
     {
       q: 'Will I be charged?',
@@ -513,7 +519,7 @@ export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
   hi: [
     {
       q: 'क्या ये असली होटल रेट हैं?',
-      a: 'नहीं। Marigold में 16 सैंपल स्टे हैं, ताकि बिना पेड API के सर्च और बुकिंग आज़माई जा सके।',
+      a: 'सर्च चुने शहर, तारीख और मेहमानों के लिए लाइव Roomesto रेट लाती है। Marigold में कन्फर्म करने पर स्टे सिर्फ़ इस डिवाइस पर सेव होता है।',
     },
     {
       q: 'क्या पैसे कटेंगे?',

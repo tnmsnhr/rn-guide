@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Image,
   Linking,
@@ -17,11 +17,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guestsText, IconButton, nightsText, PrimaryButton, Stepper } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { getHotel } from '../data/hotels';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, shadow } from '../theme';
 import { formatLong, formatShort } from '../utils/dates';
-import { money, stayQuote } from '../utils/format';
+import { money, placeLabel, quoteStay } from '../utils/format';
 import type { IconName } from '../components/ui';
 
 const AMENITY_ICONS: Record<string, IconName> = {
@@ -45,8 +44,12 @@ export function HotelDetailsScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'HotelDetails'>>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { copy, search, isSaved, toggleSaved, addBooking, user } = useApp();
-  const hotel = getHotel(route.params.hotelId);
+  const { copy, search, isSaved, toggleSaved, addBooking, user, lookupHotel, enrichHotel } = useApp();
+  const hotel = lookupHotel(route.params.hotelId);
+
+  useEffect(() => {
+    void enrichHotel(route.params.hotelId);
+  }, [enrichHotel, route.params.hotelId]);
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState(false);
   const [guests, setGuests] = useState(search.guests);
@@ -61,7 +64,7 @@ export function HotelDetailsScreen() {
   }
 
   const saved = isSaved(hotel.id);
-  const quote = stayQuote(hotel.pricePerNight, search.checkIn, search.checkOut);
+  const quote = quoteStay(hotel, search.checkIn, search.checkOut);
 
   const openMaps = () => {
     const query = encodeURIComponent(hotel.address);
@@ -74,7 +77,7 @@ export function HotelDetailsScreen() {
   };
 
   const confirm = () => {
-    const nextQuote = stayQuote(hotel.pricePerNight, search.checkIn, search.checkOut);
+    const nextQuote = quoteStay(hotel, search.checkIn, search.checkOut);
     const booking = addBooking({
       hotelId: hotel.id,
       checkIn: search.checkIn,
@@ -82,6 +85,7 @@ export function HotelDetailsScreen() {
       guests,
       total: nextQuote.total,
       guestName: user.name,
+      hotel,
     });
     setOpen(false);
     navigation.navigate('BookingDetails', { bookingId: booking.id });
@@ -109,13 +113,12 @@ export function HotelDetailsScreen() {
         <View style={styles.sheet}>
           <Text style={styles.category}>{copy[hotel.category]}</Text>
           <Text style={styles.name}>{hotel.name}</Text>
-          <Text style={styles.place}>
-            {hotel.city}, {hotel.country}
-          </Text>
+          <Text style={styles.place}>{placeLabel(hotel)}</Text>
           <View style={styles.ratingRow}>
             <Ionicons name="star" size={15} color={colors.star} />
             <Text style={styles.rating}>
-              {hotel.rating.toFixed(1)} · {hotel.reviewCount} {copy.reviews.toLowerCase()}
+              {hotel.rating ? hotel.rating.toFixed(1) : '—'}
+              {hotel.reviewCount ? ` · ${hotel.reviewCount} ${copy.reviews.toLowerCase()}` : ''}
             </Text>
           </View>
 
@@ -137,26 +140,34 @@ export function HotelDetailsScreen() {
           <Text style={styles.section}>{copy.about}</Text>
           <Text style={styles.body}>{hotel.description}</Text>
 
-          <Text style={styles.section}>{copy.amenities}</Text>
-          <View style={styles.amenities}>
-            {hotel.amenities.map((amenity) => (
-              <View key={amenity} style={styles.amenity}>
-                <Ionicons name={AMENITY_ICONS[amenity] ?? 'ellipse-outline'} size={16} color={colors.forest} />
-                <Text style={styles.amenityLabel}>{amenity}</Text>
+          {hotel.amenities.length ? (
+            <>
+              <Text style={styles.section}>{copy.amenities}</Text>
+              <View style={styles.amenities}>
+                {hotel.amenities.map((amenity) => (
+                  <View key={amenity} style={styles.amenity}>
+                    <Ionicons name={AMENITY_ICONS[amenity] ?? 'ellipse-outline'} size={16} color={colors.forest} />
+                    <Text style={styles.amenityLabel}>{amenity}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          ) : null}
 
-          <Text style={styles.section}>{copy.reviews}</Text>
-          {hotel.reviews.map((review) => (
-            <View key={review.id} style={styles.review}>
-              <View style={styles.reviewHead}>
-                <Text style={styles.reviewName}>{review.name}</Text>
-                <Text style={styles.reviewDate}>{review.date}</Text>
-              </View>
-              <Text style={styles.body}>{review.text}</Text>
-            </View>
-          ))}
+          {hotel.reviews.length ? (
+            <>
+              <Text style={styles.section}>{copy.reviews}</Text>
+              {hotel.reviews.map((review) => (
+                <View key={review.id} style={styles.review}>
+                  <View style={styles.reviewHead}>
+                    <Text style={styles.reviewName}>{review.name}</Text>
+                    <Text style={styles.reviewDate}>{review.date}</Text>
+                  </View>
+                  <Text style={styles.body}>{review.text}</Text>
+                </View>
+              ))}
+            </>
+          ) : null}
 
           <Text style={styles.section}>{copy.theArea}</Text>
           <View style={styles.address}>
@@ -166,6 +177,12 @@ export function HotelDetailsScreen() {
           <Pressable onPress={openMaps}>
             <Text style={styles.change}>{copy.openMaps}</Text>
           </Pressable>
+          {hotel.bookingUrl ? (
+            <Pressable onPress={() => void Linking.openURL(hotel.bookingUrl!)} style={styles.liveRate}>
+              <Text style={styles.change}>{copy.viewLiveRate}</Text>
+            </Pressable>
+          ) : null}
+          {hotel.checkedAt ? <Text style={styles.checkedAt}>{copy.ratesChecked}</Text> : null}
         </View>
       </ScrollView>
 
@@ -184,7 +201,7 @@ export function HotelDetailsScreen() {
       <View style={[styles.footer, shadow.float, { paddingBottom: Math.max(insets.bottom, 14) }]}>
         <View>
           <Text style={styles.footerPrice}>{money(quote.total)}</Text>
-          <Text style={styles.footerMeta}>{copy.includesTaxes}</Text>
+          <Text style={styles.footerMeta}>{hotel.taxesIncluded === false ? copy.taxesMayApply : copy.includesTaxes}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={copy.reserve} onPress={() => setOpen(true)} style={styles.reserve}>
           <Text style={styles.reserveLabel}>{copy.reserve}</Text>
@@ -335,4 +352,6 @@ const styles = StyleSheet.create({
   policy: { color: colors.muted, lineHeight: 20, marginVertical: 8 },
   missing: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
   missingText: { marginTop: 16, color: colors.ink, fontSize: 16 },
+  liveRate: { marginTop: 10 },
+  checkedAt: { marginTop: 8, color: colors.muted, fontSize: 12, fontWeight: '600' },
 });

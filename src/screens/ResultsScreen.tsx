@@ -1,25 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { guestsText, nightsText, TopBar } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { filterHotels } from '../data/hotels';
 import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 import type { Hotel } from '../types';
 import { formatShort } from '../utils/dates';
-import { money, stayQuote } from '../utils/format';
+import { money, placeLabel, quoteStay } from '../utils/format';
 
 export function ResultsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { copy, search } = useApp();
+  const { copy, search, results: liveResults, resultsLoading, resultsError, searchStaysNow } = useApp();
   const [sort, setSort] = useState<'rating' | 'price'>('rating');
+
+  useEffect(() => {
+    void searchStaysNow();
+  }, [searchStaysNow]);
+
   const results = useMemo(() => {
-    const matches = search.location.trim() ? filterHotels(search.location) : [];
-    return [...matches].sort((a, b) => (sort === 'price' ? a.pricePerNight - b.pricePerNight : b.rating - a.rating));
-  }, [search.location, sort]);
+    return [...liveResults].sort((a, b) => (sort === 'price' ? a.pricePerNight - b.pricePerNight : b.rating - a.rating));
+  }, [liveResults, sort]);
 
   return (
     <View style={styles.screen}>
@@ -33,15 +36,18 @@ export function ResultsScreen() {
         <SortChip label={copy.sortPrice} active={sort === 'price'} onPress={() => setSort('price')} />
         <Text style={styles.count}>{results.length}</Text>
       </View>
+      {resultsLoading ? <ActivityIndicator color={colors.forest} style={styles.loader} /> : null}
       <FlatList
-        data={results}
+        data={resultsLoading ? [] : results}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{copy.noResults}</Text>
-            <Text style={styles.emptyBody}>{copy.noResultsHint}</Text>
-          </View>
+          resultsLoading ? undefined : (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>{resultsError ? copy.searchFailed : copy.noResults}</Text>
+              <Text style={styles.emptyBody}>{resultsError || copy.noResultsHint}</Text>
+            </View>
+          )
         }
         renderItem={({ item }) => (
           <ResultRow hotel={item} onPress={() => navigation.navigate('HotelDetails', { hotelId: item.id })} />
@@ -61,7 +67,7 @@ function SortChip({ label, active, onPress }: { label: string; active: boolean; 
 
 function ResultRow({ hotel, onPress }: { hotel: Hotel; onPress: () => void }) {
   const { copy, search, isSaved, toggleSaved } = useApp();
-  const quote = stayQuote(hotel.pricePerNight, search.checkIn, search.checkOut);
+  const quote = quoteStay(hotel, search.checkIn, search.checkOut);
   const saved = isSaved(hotel.id);
 
   return (
@@ -77,12 +83,13 @@ function ResultRow({ hotel, onPress }: { hotel: Hotel; onPress: () => void }) {
           </Pressable>
         </View>
         <Text style={styles.meta}>
-          {hotel.city}, {hotel.country} · {copy[hotel.category]}
+          {placeLabel(hotel)} · {copy[hotel.category]}
         </Text>
         <View style={styles.rating}>
           <Ionicons name="star" size={13} color={colors.star} />
           <Text style={styles.ratingText}>
-            {hotel.rating.toFixed(1)} ({hotel.reviewCount})
+            {hotel.rating ? hotel.rating.toFixed(1) : '—'}
+            {hotel.reviewCount ? ` (${hotel.reviewCount})` : ''}
           </Text>
         </View>
         <Text style={styles.price}>
@@ -128,6 +135,7 @@ const styles = StyleSheet.create({
   ratingText: { fontSize: 12, fontWeight: '700', color: colors.ink },
   price: { marginTop: 10, fontSize: 16, fontWeight: '800', color: colors.clay },
   priceMeta: { fontSize: 12, fontWeight: '600', color: colors.muted },
+  loader: { marginVertical: 24 },
   empty: { paddingTop: 48, gap: 8 },
   emptyTitle: { fontSize: 22, fontWeight: '700', color: colors.ink },
   emptyBody: { color: colors.muted, lineHeight: 22, fontSize: 15 },

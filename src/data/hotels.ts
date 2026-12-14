@@ -319,7 +319,20 @@ export const hotels: Hotel[] = [
   },
 ];
 
-export const POPULAR_CITIES = ['Goa', 'Jaipur', 'Paris', 'Bali', 'Kyoto', 'Dubai', 'Mumbai', 'Lisbon'];
+export const POPULAR_CITIES = [
+  'Goa',
+  'Jaipur',
+  'Bengaluru',
+  'Mumbai',
+  'Delhi',
+  'Paris',
+  'Bali',
+  'Dubai',
+  'Lisbon',
+  'London',
+  'Bangkok',
+  'Kyoto',
+];
 
 export function getHotel(id: string): Hotel | undefined {
   return hotels.find((hotel) => hotel.id === id);

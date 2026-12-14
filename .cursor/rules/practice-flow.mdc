@@ -1,0 +1,23 @@
+---
+description: Practice flow for implementing features and updating the cheatsheet
+alwaysApply: true
+---
+
+# Practice flow
+
+When the user asks to implement a feature or change the app, do not edit code first. Ask which they want:
+
+1. You implement it.
+2. They implement it, with step-by-step instructions and enough explanation to understand the topic.
+
+Track the steps actually followed for that topic, including commands, files touched, and decisions. Keep the list until they ask to record it.
+
+When they ask to add it to the cheatsheet (`doc/rn-cheatsheet.md`):
+
+- Add only that topic, under the section they name. Update the contents list.
+- Write the steps that were followed, plus a few critical facts (what it is, the command or API, the one or two pitfalls).
+- Add one compact Mermaid flowchart when the topic has a sequence or a choice. Put the command and the outcome on the nodes. Skip the diagram for the Setup section, and when there is no flow to show.
+- Keep it scannable: short lines, a table, a command block, and that diagram. No long tutorial.
+- Do not add topics they have not asked for.
+
+Cheatsheet edits they request directly can be made without the implement-or-teach question.

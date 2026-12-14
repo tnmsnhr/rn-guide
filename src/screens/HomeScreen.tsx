@@ -1,0 +1,265 @@
+import { Ionicons } from '@expo/vector-icons';
+import { DrawerActions, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useMemo, useState } from 'react';
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HotelCard } from '../components/HotelCard';
+import { guestsText, type IconName } from '../components/ui';
+import { useApp } from '../context/AppContext';
+import { filterHotels, hotels } from '../data/hotels';
+import type { RootStackParamList } from '../navigation/types';
+import { colors, fonts } from '../theme';
+import { CATEGORIES, type CategoryFilter } from '../types';
+import { formatShort, greetingKey } from '../utils/dates';
+
+const CATEGORY_ICONS: Record<CategoryFilter, IconName> = {
+  All: 'grid-outline',
+  Beach: 'sunny-outline',
+  City: 'business-outline',
+  Mountain: 'snow-outline',
+  Luxury: 'diamond-outline',
+  Heritage: 'library-outline',
+  Resort: 'leaf-outline',
+};
+
+export function HomeScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { copy, user, search, locating, locationError, detectLocation, detectedCity } = useApp();
+  const [category, setCategory] = useState<CategoryFilter>('All');
+  const cardWidth = (width - 40 - 12) / 2;
+  const stays = useMemo(() => filterHotels('', category), [category]);
+  const nearby = useMemo(
+    () => (detectedCity ? filterHotels(detectedCity, category) : []),
+    [detectedCity, category],
+  );
+
+  const openSearch = () => navigation.navigate('Search');
+  const searchNow = () => {
+    if (!search.location.trim()) {
+      navigation.navigate('Search');
+      return;
+    }
+    navigation.navigate('Results');
+  };
+
+  return (
+    <FlatList
+      data={stays}
+      keyExtractor={(item) => item.id}
+      numColumns={2}
+      columnWrapperStyle={styles.columns}
+      contentContainerStyle={[styles.list, { paddingTop: insets.top + 12 }]}
+      showsVerticalScrollIndicator={false}
+      ListHeaderComponent={
+        <View>
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open menu"
+              onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+              style={styles.menu}
+            >
+              <Ionicons name="menu" size={22} color={colors.ink} />
+            </Pressable>
+            <Text style={styles.brand}>{copy.brand}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => navigation.navigate('Profile')}>
+              <Image source={{ uri: user.avatar }} style={styles.avatar} />
+            </Pressable>
+          </View>
+
+          <Text style={styles.greeting}>
+            {copy[greetingKey()]}, {user.name.split(' ')[0]}
+          </Text>
+          <Text style={styles.headline}>{copy.whereNext}</Text>
+
+          <Pressable accessibilityRole="button" accessibilityLabel={copy.whereTo} onPress={openSearch} style={styles.searchCard}>
+            <View style={styles.searchRow}>
+              <View style={styles.pin}>
+                <Ionicons name="location" size={18} color={colors.forest} />
+              </View>
+              <View style={styles.searchCopy}>
+                <Text style={styles.kicker}>{copy.whereTo}</Text>
+                <Text style={styles.searchValue} numberOfLines={1}>
+                  {search.location || copy.searchDestinations}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.dateRow}>
+              <View style={styles.searchCopy}>
+                <Text style={styles.kicker}>{copy.dates}</Text>
+                <Text style={styles.searchValue}>
+                  {formatShort(search.checkIn)} – {formatShort(search.checkOut)}
+                </Text>
+              </View>
+              <View>
+                <Text style={styles.kicker}>{copy.guestsTitle}</Text>
+                <Text style={styles.searchValue}>{guestsText(search.guests, copy.guestLabel, copy.guestsLabel)}</Text>
+              </View>
+            </View>
+          </Pressable>
+
+          <Pressable accessibilityRole="button" onPress={searchNow} style={styles.searchButton}>
+            <Ionicons name="search" size={18} color={colors.white} />
+            <Text style={styles.searchButtonLabel}>{copy.searchStays}</Text>
+          </Pressable>
+
+          <Pressable accessibilityRole="button" onPress={() => void detectLocation()} style={styles.locate}>
+            <Ionicons name="navigate" size={16} color={colors.forest} />
+            <Text style={styles.locateLabel}>{locating ? copy.locating : copy.useMyLocation}</Text>
+          </Pressable>
+          {locationError ? (
+            <Text style={styles.error}>{locationError === 'denied' ? copy.locDenied : copy.locFailed}</Text>
+          ) : null}
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {CATEGORIES.map((item) => {
+              const active = item === category;
+              return (
+                <Pressable
+                  key={item}
+                  accessibilityRole="button"
+                  onPress={() => setCategory(item)}
+                  style={[styles.chip, active && styles.chipOn]}
+                >
+                  <Ionicons name={CATEGORY_ICONS[item]} size={15} color={active ? colors.white : colors.forest} />
+                  <Text style={[styles.chipLabel, active && styles.chipLabelOn]}>
+                    {item === 'All' ? copy.all : copy[item]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {detectedCity ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{copy.nearYou}</Text>
+              <Text style={styles.sectionMeta}>{detectedCity}</Text>
+              {nearby.length === 0 ? (
+                <Text style={styles.note}>{copy.noNearby}</Text>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.rail}
+                  contentContainerStyle={styles.railContent}
+                >
+                  {nearby.map((hotel) => (
+                    <HotelCard
+                      key={hotel.id}
+                      hotel={hotel}
+                      width={230}
+                      onPress={() => navigation.navigate('HotelDetails', { hotelId: hotel.id })}
+                    />
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+          ) : null}
+
+          <View style={styles.sectionHead}>
+            <View>
+              <Text style={styles.sectionTitle}>{category === 'All' ? copy.handpicked : copy[category]}</Text>
+              <Text style={styles.sectionMeta}>
+                {stays.length} · {copy.sampleCatalog}
+              </Text>
+            </View>
+            <Text style={styles.count}>{hotels.length}</Text>
+          </View>
+        </View>
+      }
+      renderItem={({ item }) => (
+        <HotelCard hotel={item} width={cardWidth} onPress={() => navigation.navigate('HotelDetails', { hotelId: item.id })} />
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { paddingHorizontal: 20, paddingBottom: 130, gap: 12 },
+  columns: { gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menu: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brand: { fontFamily: fonts.display, fontSize: 26, color: colors.forest },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.sage },
+  greeting: { marginTop: 22, color: colors.muted, fontSize: 14, fontWeight: '600' },
+  headline: {
+    marginTop: 4,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '700',
+    letterSpacing: -0.8,
+    color: colors.ink,
+  },
+  searchCard: {
+    marginTop: 18,
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 16,
+  },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pin: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: colors.sage,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchCopy: { flex: 1 },
+  kicker: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  searchValue: { marginTop: 2, color: colors.ink, fontSize: 16, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: colors.line, marginVertical: 12 },
+  dateRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  searchButton: {
+    marginTop: 12,
+    minHeight: 54,
+    borderRadius: 18,
+    backgroundColor: colors.forest,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  searchButtonLabel: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  locate: { marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  locateLabel: { color: colors.forest, fontWeight: '700', fontSize: 14 },
+  error: { marginTop: 8, color: colors.danger, textAlign: 'center', fontSize: 13, lineHeight: 18 },
+  chips: { gap: 8, paddingVertical: 18 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  chipLabel: { fontSize: 13, fontWeight: '700', color: colors.ink },
+  chipLabelOn: { color: colors.white },
+  section: { marginBottom: 8 },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 4 },
+  sectionTitle: { fontSize: 22, fontWeight: '700', color: colors.ink, letterSpacing: -0.4 },
+  sectionMeta: { marginTop: 2, color: colors.muted, fontSize: 13, fontWeight: '600' },
+  note: { marginTop: 8, color: colors.muted, lineHeight: 20 },
+  rail: { marginHorizontal: -20, marginTop: 12 },
+  railContent: { paddingHorizontal: 20, gap: 12 },
+  count: { color: colors.gold, fontWeight: '800', fontSize: 13 },
+});

@@ -3,18 +3,23 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
+import { useProtectedNavigate } from '../navigation/protect';
+import { ScreenNames } from '../navigation/routes';
+import { isSignedInTab } from '../navigation/signedIn';
 import { colors, shadow } from '../theme';
-import type { IconName } from './ui';
+import { ion } from './ui';
+import { Icon, Role, TabEvent } from '../constants/enums';
 
-const ICONS: Record<string, { active: IconName; inactive: IconName }> = {
-  Home: { active: 'home', inactive: 'home-outline' },
-  Bookings: { active: 'calendar', inactive: 'calendar-outline' },
-  Saved: { active: 'heart', inactive: 'heart-outline' },
+const ICONS: Record<string, { active: Icon; inactive: Icon }> = {
+  [ScreenNames.Home]: { active: Icon.Home, inactive: Icon.HomeOutline },
+  [ScreenNames.Bookings]: { active: Icon.Calendar, inactive: Icon.CalendarOutline },
+  [ScreenNames.Saved]: { active: Icon.Heart, inactive: Icon.HeartOutline },
 };
 
 export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { copy } = useApp();
+  const { copy, isSignedIn } = useApp();
+  const openProtected = useProtectedNavigate();
   const labels: Record<string, string> = {
     Home: copy.home,
     Bookings: copy.bookings,
@@ -28,8 +33,12 @@ export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
           const focused = state.index === index;
           const icons = ICONS[route.name] ?? ICONS.Home;
           const onPress = () => {
+            if (!isSignedIn && isSignedInTab(route.name)) {
+              openProtected({ name: route.name });
+              return;
+            }
             const event = navigation.emit({
-              type: 'tabPress',
+              type: TabEvent.Press,
               target: route.key,
               canPreventDefault: true,
             });
@@ -41,12 +50,12 @@ export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
           return (
             <Pressable
               key={route.key}
-              accessibilityRole="button"
+              accessibilityRole={Role.Button}
               accessibilityState={{ selected: focused }}
               onPress={onPress}
               style={[styles.item, focused && styles.itemOn]}
             >
-              <Ionicons name={focused ? icons.active : icons.inactive} size={20} color={focused ? colors.white : colors.muted} />
+              <Ionicons name={ion(focused ? icons.active : icons.inactive)} size={20} color={focused ? colors.white : colors.muted} />
               <Text style={[styles.label, focused && styles.labelOn]}>{labels[route.name] ?? route.name}</Text>
             </Pressable>
           );

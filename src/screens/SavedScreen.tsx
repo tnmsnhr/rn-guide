@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HotelCard } from '../components/HotelCard';
 import { useApp } from '../context/AppContext';
+import { ScreenNames } from '../navigation/routes';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts } from '../theme';
 
@@ -11,9 +12,11 @@ export function SavedScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { copy, savedIds, lookupHotel } = useApp();
+  const { copy, savedIds, lookupHotel, isSignedIn } = useApp();
   const stays = savedIds.map((id) => lookupHotel(id)).filter((hotel) => hotel != null);
   const cardWidth = (width - 40 - 12) / 2;
+
+  if (!isSignedIn) return <View style={styles.locked} />;
 
   return (
     <FlatList
@@ -32,7 +35,7 @@ export function SavedScreen() {
         <View style={styles.empty}>
           <Text style={styles.emptyBody}>{copy.savedEmpty}</Text>
           <Pressable
-            onPress={() => navigation.dispatch(CommonActions.navigate({ name: 'Home' }))}
+            onPress={() => navigation.dispatch(CommonActions.navigate({ name: ScreenNames.Home }))}
             style={styles.button}
           >
             <Text style={styles.buttonLabel}>{copy.browse}</Text>
@@ -40,13 +43,14 @@ export function SavedScreen() {
         </View>
       }
       renderItem={({ item }) => (
-        <HotelCard hotel={item} width={cardWidth} onPress={() => navigation.navigate('HotelDetails', { hotelId: item.id })} />
+        <HotelCard hotel={item} width={cardWidth} onPress={() => navigation.navigate(ScreenNames.HotelDetails, { hotelId: item.id })} />
       )}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  locked: { flex: 1, backgroundColor: colors.bg },
   list: { paddingHorizontal: 20, paddingBottom: 130, gap: 12 },
   columns: { gap: 12 },
   header: { marginBottom: 8 },

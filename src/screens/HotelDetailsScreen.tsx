@@ -15,36 +15,37 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { guestsText, IconButton, nightsText, PrimaryButton, Stepper } from '../components/ui';
+import { guestsText, IconButton, ion, nightsText, PrimaryButton, Stepper } from '../components/ui';
+import { A11y, Amenity, Icon, MapUrl, Message, Role } from '../constants/enums';
 import { useApp } from '../context/AppContext';
+import { openAuth, openRoute } from '../navigation/protect';
+import { ScreenNames } from '../navigation/routes';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, shadow } from '../theme';
 import { formatLong, formatShort } from '../utils/dates';
 import { money, placeLabel, quoteStay } from '../utils/format';
-import type { IconName } from '../components/ui';
-
-const AMENITY_ICONS: Record<string, IconName> = {
-  Wifi: 'wifi-outline',
-  Pool: 'water-outline',
-  Spa: 'sparkles-outline',
-  Breakfast: 'cafe-outline',
-  Gym: 'barbell-outline',
-  Parking: 'car-outline',
-  'Air conditioning': 'snow-outline',
-  Restaurant: 'restaurant-outline',
-  Bar: 'wine-outline',
-  'Ocean view': 'eye-outline',
-  Fireplace: 'flame-outline',
-  'Room service': 'bed-outline',
-  Cafe: 'cafe-outline',
+const AMENITY_ICONS: Record<string, Icon> = {
+  [Amenity.Wifi]: Icon.WifiOutline,
+  [Amenity.Pool]: Icon.WaterOutline,
+  [Amenity.Spa]: Icon.SparklesOutline,
+  [Amenity.Breakfast]: Icon.CafeOutline,
+  [Amenity.Gym]: Icon.BarbellOutline,
+  [Amenity.Parking]: Icon.CarOutline,
+  [Amenity.AirConditioning]: Icon.SnowOutline,
+  [Amenity.Restaurant]: Icon.RestaurantOutline,
+  [Amenity.Bar]: Icon.WineOutline,
+  [Amenity.OceanView]: Icon.EyeOutline,
+  [Amenity.Fireplace]: Icon.FlameOutline,
+  [Amenity.RoomService]: Icon.BedOutline,
+  [Amenity.Cafe]: Icon.CafeOutline,
 };
 
 export function HotelDetailsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, 'HotelDetails'>>();
+  const route = useRoute<RouteProp<RootStackParamList, ScreenNames.HotelDetails>>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { copy, search, isSaved, toggleSaved, addBooking, user, lookupHotel, enrichHotel } = useApp();
+  const { copy, search, isSaved, toggleSaved, addBooking, user, lookupHotel, enrichHotel, isSignedIn } = useApp();
   const hotel = lookupHotel(route.params.hotelId);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export function HotelDetailsScreen() {
     return (
       <View style={[styles.missing, { paddingTop: insets.top + 20 }]}>
         <TopMissing onBack={() => navigation.goBack()} />
-        <Text style={styles.missingText}>This stay is no longer in the catalog.</Text>
+        <Text style={styles.missingText}>{Message.MissingStay}</Text>
       </View>
     );
   }
@@ -69,14 +70,19 @@ export function HotelDetailsScreen() {
   const openMaps = () => {
     const query = encodeURIComponent(hotel.address);
     const url = Platform.select({
-      ios: `http://maps.apple.com/?q=${query}`,
-      android: `geo:0,0?q=${query}`,
-      default: `https://www.google.com/maps/search/?api=1&query=${query}`,
+      ios: `${MapUrl.Apple}${query}`,
+      android: `${MapUrl.Geo}${query}`,
+      default: `${MapUrl.Google}${query}`,
     });
     if (url) void Linking.openURL(url);
   };
 
   const confirm = () => {
+    if (!isSignedIn) {
+      setOpen(false);
+      openAuth();
+      return;
+    }
     const nextQuote = quoteStay(hotel, search.checkIn, search.checkOut);
     const booking = addBooking({
       hotelId: hotel.id,
@@ -88,7 +94,7 @@ export function HotelDetailsScreen() {
       hotel,
     });
     setOpen(false);
-    navigation.navigate('BookingDetails', { bookingId: booking.id });
+    openRoute({ name: ScreenNames.BookingDetails, params: { bookingId: booking.id } });
   };
 
   return (
@@ -115,7 +121,7 @@ export function HotelDetailsScreen() {
           <Text style={styles.name}>{hotel.name}</Text>
           <Text style={styles.place}>{placeLabel(hotel)}</Text>
           <View style={styles.ratingRow}>
-            <Ionicons name="star" size={15} color={colors.star} />
+            <Ionicons name={ion(Icon.Star)} size={15} color={colors.star} />
             <Text style={styles.rating}>
               {hotel.rating ? hotel.rating.toFixed(1) : '—'}
               {hotel.reviewCount ? ` · ${hotel.reviewCount} ${copy.reviews.toLowerCase()}` : ''}
@@ -132,7 +138,7 @@ export function HotelDetailsScreen() {
                 {nightsText(quote.nights, copy.night, copy.nights)} · {guestsText(search.guests, copy.guestLabel, copy.guestsLabel)} · {hotel.room}
               </Text>
             </View>
-            <Pressable onPress={() => navigation.navigate('Search')}>
+            <Pressable onPress={() => navigation.navigate(ScreenNames.Search)}>
               <Text style={styles.change}>{copy.change}</Text>
             </Pressable>
           </View>
@@ -146,7 +152,7 @@ export function HotelDetailsScreen() {
               <View style={styles.amenities}>
                 {hotel.amenities.map((amenity) => (
                   <View key={amenity} style={styles.amenity}>
-                    <Ionicons name={AMENITY_ICONS[amenity] ?? 'ellipse-outline'} size={16} color={colors.forest} />
+                    <Ionicons name={ion(AMENITY_ICONS[amenity] ?? Icon.EllipseOutline)} size={16} color={colors.forest} />
                     <Text style={styles.amenityLabel}>{amenity}</Text>
                   </View>
                 ))}
@@ -171,7 +177,7 @@ export function HotelDetailsScreen() {
 
           <Text style={styles.section}>{copy.theArea}</Text>
           <View style={styles.address}>
-            <Ionicons name="location-outline" size={18} color={colors.forest} />
+            <Ionicons name={ion(Icon.LocationOutline)} size={18} color={colors.forest} />
             <Text style={styles.addressText}>{hotel.address}</Text>
           </View>
           <Pressable onPress={openMaps}>
@@ -187,12 +193,12 @@ export function HotelDetailsScreen() {
       </ScrollView>
 
       <View style={[styles.floatBack, { top: insets.top + 8 }]}>
-        <IconButton icon="chevron-back" label="Back" onPress={() => navigation.goBack()} />
+        <IconButton icon={Icon.ChevronBack} label={A11y.Back} onPress={() => navigation.goBack()} />
       </View>
       <View style={[styles.floatHeart, { top: insets.top + 8 }]}>
         <IconButton
-          icon={saved ? 'heart' : 'heart-outline'}
-          label="Save"
+          icon={saved ? Icon.Heart : Icon.HeartOutline}
+          label={A11y.Save}
           color={saved ? colors.clay : colors.ink}
           onPress={() => toggleSaved(hotel.id)}
         />
@@ -203,7 +209,7 @@ export function HotelDetailsScreen() {
           <Text style={styles.footerPrice}>{money(quote.total)}</Text>
           <Text style={styles.footerMeta}>{hotel.taxesIncluded === false ? copy.taxesMayApply : copy.includesTaxes}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.reserve} onPress={() => setOpen(true)} style={styles.reserve}>
+        <Pressable accessibilityRole={Role.Button} accessibilityLabel={copy.reserve} onPress={() => setOpen(true)} style={styles.reserve}>
           <Text style={styles.reserveLabel}>{copy.reserve}</Text>
         </Pressable>
       </View>
@@ -242,7 +248,7 @@ function PriceLine({ label, value, strong }: { label: string; value: string; str
 }
 
 function TopMissing({ onBack }: { onBack: () => void }) {
-  return <IconButton icon="chevron-back" label="Back" onPress={onBack} />;
+  return <IconButton icon={Icon.ChevronBack} label={A11y.Back} onPress={onBack} />;
 }
 
 const styles = StyleSheet.create({

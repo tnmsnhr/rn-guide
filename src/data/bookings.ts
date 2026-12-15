@@ -1,3 +1,4 @@
+import { BookingId, BookingStatus, HotelId } from '../constants/enums';
 import type { Booking } from '../types';
 import { addDays, startOfToday, toISODate } from '../utils/dates';
 import { stayQuote } from '../utils/format';
@@ -39,10 +40,10 @@ function seed(
 
 export function createSeedBookings(): Booking[] {
   return [
-    seed('b-goa', 'palm-house', 18, 22, 2, 'upcoming', 'MG-48291', -6),
-    seed('b-paris', 'lumiere', 46, 50, 2, 'upcoming', 'MG-19044', -2),
-    seed('b-jaipur', 'haveli', -58, -54, 2, 'completed', 'MG-77310', -70),
-    seed('b-bali', 'ubud', -130, -124, 3, 'completed', 'MG-22018', -150),
-    seed('b-dubai', 'marina', -24, -21, 2, 'cancelled', 'MG-66102', -40),
+    seed(BookingId.Goa, HotelId.PalmHouse, 18, 22, 2, BookingStatus.Upcoming, 'MG-48291', -6),
+    seed(BookingId.Paris, HotelId.Lumiere, 46, 50, 2, BookingStatus.Upcoming, 'MG-19044', -2),
+    seed(BookingId.Jaipur, HotelId.Haveli, -58, -54, 2, BookingStatus.Completed, 'MG-77310', -70),
+    seed(BookingId.Bali, HotelId.Ubud, -130, -124, 3, BookingStatus.Completed, 'MG-22018', -150),
+    seed(BookingId.Dubai, HotelId.Marina, -24, -21, 2, BookingStatus.Cancelled, 'MG-66102', -40),
   ];
 }

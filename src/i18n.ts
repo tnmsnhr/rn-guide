@@ -1,4 +1,6 @@
-export type LanguageCode = 'en' | 'hi' | 'es' | 'fr' | 'ja';
+import { Language } from './constants/enums';
+
+export type LanguageCode = Language;
 
 const en = {
   brand: 'Marigold',
@@ -108,6 +110,21 @@ const en = {
   selectCheckIn: 'Tap a check-in date, then a check-out',
   account: 'Demo account',
   signOutHint: 'This practice profile stays signed in.',
+  signOut: 'Sign out',
+  loginTitle: 'Welcome back',
+  loginHint: 'Demo username and password are already filled in.',
+  username: 'Username',
+  password: 'Password',
+  login: 'Login',
+  loginError: 'Use username troy and password 1234.',
+  showPassword: 'Show',
+  hidePassword: 'Hide',
+  createAccount: 'Create an account',
+  signupTitle: 'Create an account',
+  signupHint: 'Any username and password signs you in for this demo.',
+  signup: 'Sign up',
+  signupError: 'Enter a username and a password.',
+  haveAccount: 'Already have an account? Log in',
   cancelled: 'Cancelled',
   completed: 'Completed',
   confirmed: 'Confirmed',
@@ -487,18 +504,24 @@ const ja: Copy = {
   sampleCatalog: 'サンプル',
 };
 
-export const dictionary: Record<LanguageCode, Copy> = { en, hi, es, fr, ja };
+export const dictionary: Record<LanguageCode, Copy> = {
+  [Language.En]: en,
+  [Language.Hi]: hi,
+  [Language.Es]: es,
+  [Language.Fr]: fr,
+  [Language.Ja]: ja,
+};
 
 export const languages: { code: LanguageCode; label: string; native: string }[] = [
-  { code: 'en', label: 'English', native: 'English' },
-  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
-  { code: 'es', label: 'Spanish', native: 'Español' },
-  { code: 'fr', label: 'French', native: 'Français' },
-  { code: 'ja', label: 'Japanese', native: '日本語' },
+  { code: Language.En, label: 'English', native: 'English' },
+  { code: Language.Hi, label: 'Hindi', native: 'हिन्दी' },
+  { code: Language.Es, label: 'Spanish', native: 'Español' },
+  { code: Language.Fr, label: 'French', native: 'Français' },
+  { code: Language.Ja, label: 'Japanese', native: '日本語' },
 ];
 
 export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
-  en: [
+  [Language.En]: [
     {
       q: 'Are these live hotel rates?',
       a: 'Search uses live Roomesto rates for the city, dates, and guests you pick. Confirming a stay in Marigold still only saves it on this device.',
@@ -516,7 +539,7 @@ export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
       a: 'Tap the heart on a stay. It appears under Saved until you remove it. This demo keeps that list in memory.',
     },
   ],
-  hi: [
+  [Language.Hi]: [
     {
       q: 'क्या ये असली होटल रेट हैं?',
       a: 'सर्च चुने शहर, तारीख और मेहमानों के लिए लाइव Roomesto रेट लाती है। Marigold में कन्फर्म करने पर स्टे सिर्फ़ इस डिवाइस पर सेव होता है।',
@@ -534,7 +557,7 @@ export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
       a: 'दिल के निशान पर टैप करें। स्टे सेव्ड टैब में दिखेगा। यह डेमो सूची मेमोरी में रखता है।',
     },
   ],
-  es: [
+  [Language.Es]: [
     {
       q: '¿Son tarifas reales?',
       a: 'No. Hay un catálogo de 16 estancias de muestra para practicar la reserva sin una API de pago.',
@@ -552,7 +575,7 @@ export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
       a: 'Toca el corazón. La estancia aparece en Guardados hasta que la quites.',
     },
   ],
-  fr: [
+  [Language.Fr]: [
     {
       q: 'Ce sont de vrais tarifs ?',
       a: 'Non. Le catalogue compte 16 séjours de démonstration, sans API hôtelière payante.',
@@ -570,7 +593,7 @@ export const faqs: Record<LanguageCode, { q: string; a: string }[]> = {
       a: 'Touchez le cœur. Le séjour apparaît dans Enregistrés jusqu’à ce que vous l’enleviez.',
     },
   ],
-  ja: [
+  [Language.Ja]: [
     {
       q: '実際の料金ですか？',
       a: 'いいえ。有料のホテルAPIなしで検索と予約を試せるよう、16件のサンプル宿を入れています。',

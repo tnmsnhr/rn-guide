@@ -5,21 +5,24 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HotelCard } from '../components/HotelCard';
-import { guestsText, type IconName } from '../components/ui';
+import { guestsText, ion } from '../components/ui';
+import { A11y, Category, Icon, LocationError, Role } from '../constants/enums';
 import { useApp } from '../context/AppContext';
+import { useProtectedNavigate } from '../navigation/protect';
+import { ScreenNames } from '../navigation/routes';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts } from '../theme';
 import { CATEGORIES, type CategoryFilter } from '../types';
 import { formatShort, greetingKey } from '../utils/dates';
 
-const CATEGORY_ICONS: Record<CategoryFilter, IconName> = {
-  All: 'grid-outline',
-  Beach: 'sunny-outline',
-  City: 'business-outline',
-  Mountain: 'snow-outline',
-  Luxury: 'diamond-outline',
-  Heritage: 'library-outline',
-  Resort: 'leaf-outline',
+const CATEGORY_ICONS: Record<CategoryFilter, Icon> = {
+  [Category.All]: Icon.GridOutline,
+  [Category.Beach]: Icon.SunnyOutline,
+  [Category.City]: Icon.BusinessOutline,
+  [Category.Mountain]: Icon.SnowOutline,
+  [Category.Luxury]: Icon.DiamondOutline,
+  [Category.Heritage]: Icon.LibraryOutline,
+  [Category.Resort]: Icon.LeafOutline,
 };
 
 export function HomeScreen() {
@@ -28,7 +31,8 @@ export function HomeScreen() {
   const { width } = useWindowDimensions();
   const { copy, user, search, locating, locationError, detectLocation, detectedCity, homeStays, nearbyStays, homeLoading, homeError, loadHome } =
     useApp();
-  const [category, setCategory] = useState<CategoryFilter>('All');
+  const openProtected = useProtectedNavigate();
+  const [category, setCategory] = useState<CategoryFilter>(Category.All);
   const cardWidth = (width - 40 - 12) / 2;
   const stays = homeStays;
   const nearby = nearbyStays;
@@ -37,13 +41,13 @@ export function HomeScreen() {
     void loadHome(category);
   }, [category, loadHome]);
 
-  const openSearch = () => navigation.navigate('Search');
+  const openSearch = () => navigation.navigate(ScreenNames.Search);
   const searchNow = () => {
     if (!search.location.trim()) {
-      navigation.navigate('Search');
+      navigation.navigate(ScreenNames.Search);
       return;
     }
-    navigation.navigate('Results');
+    navigation.navigate(ScreenNames.Results);
   };
 
   return (
@@ -58,15 +62,15 @@ export function HomeScreen() {
         <View>
           <View style={styles.header}>
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open menu"
+              accessibilityRole={Role.Button}
+              accessibilityLabel={A11y.OpenMenu}
               onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
               style={styles.menu}
             >
-              <Ionicons name="menu" size={22} color={colors.ink} />
+              <Ionicons name={ion(Icon.Menu)} size={22} color={colors.ink} />
             </Pressable>
             <Text style={styles.brand}>{copy.brand}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => navigation.navigate('Profile')}>
+            <Pressable accessibilityRole={Role.Button} accessibilityLabel={A11y.Profile} onPress={() => openProtected({ name: ScreenNames.Profile })}>
               <Image source={{ uri: user.avatar }} style={styles.avatar} />
             </Pressable>
           </View>
@@ -76,10 +80,10 @@ export function HomeScreen() {
           </Text>
           <Text style={styles.headline}>{copy.whereNext}</Text>
 
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.whereTo} onPress={openSearch} style={styles.searchCard}>
+          <Pressable accessibilityRole={Role.Button} accessibilityLabel={copy.whereTo} onPress={openSearch} style={styles.searchCard}>
             <View style={styles.searchRow}>
               <View style={styles.pin}>
-                <Ionicons name="location" size={18} color={colors.forest} />
+                <Ionicons name={ion(Icon.Location)} size={18} color={colors.forest} />
               </View>
               <View style={styles.searchCopy}>
                 <Text style={styles.kicker}>{copy.whereTo}</Text>
@@ -103,17 +107,17 @@ export function HomeScreen() {
             </View>
           </Pressable>
 
-          <Pressable accessibilityRole="button" onPress={searchNow} style={styles.searchButton}>
-            <Ionicons name="search" size={18} color={colors.white} />
+          <Pressable accessibilityRole={Role.Button} onPress={searchNow} style={styles.searchButton}>
+            <Ionicons name={ion(Icon.Search)} size={18} color={colors.white} />
             <Text style={styles.searchButtonLabel}>{copy.searchStays}</Text>
           </Pressable>
 
-          <Pressable accessibilityRole="button" onPress={() => void detectLocation()} style={styles.locate}>
-            <Ionicons name="navigate" size={16} color={colors.forest} />
+          <Pressable accessibilityRole={Role.Button} onPress={() => void detectLocation()} style={styles.locate}>
+            <Ionicons name={ion(Icon.Navigate)} size={16} color={colors.forest} />
             <Text style={styles.locateLabel}>{locating ? copy.locating : copy.useMyLocation}</Text>
           </Pressable>
           {locationError ? (
-            <Text style={styles.error}>{locationError === 'denied' ? copy.locDenied : copy.locFailed}</Text>
+            <Text style={styles.error}>{locationError === LocationError.Denied ? copy.locDenied : copy.locFailed}</Text>
           ) : null}
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -122,13 +126,13 @@ export function HomeScreen() {
               return (
                 <Pressable
                   key={item}
-                  accessibilityRole="button"
+                  accessibilityRole={Role.Button}
                   onPress={() => setCategory(item)}
                   style={[styles.chip, active && styles.chipOn]}
                 >
-                  <Ionicons name={CATEGORY_ICONS[item]} size={15} color={active ? colors.white : colors.forest} />
+                  <Ionicons name={ion(CATEGORY_ICONS[item])} size={15} color={active ? colors.white : colors.forest} />
                   <Text style={[styles.chipLabel, active && styles.chipLabelOn]}>
-                    {item === 'All' ? copy.all : copy[item]}
+                    {item === Category.All ? copy.all : copy[item]}
                   </Text>
                 </Pressable>
               );
@@ -155,7 +159,7 @@ export function HomeScreen() {
                       key={hotel.id}
                       hotel={hotel}
                       width={230}
-                      onPress={() => navigation.navigate('HotelDetails', { hotelId: hotel.id })}
+                      onPress={() => navigation.navigate(ScreenNames.HotelDetails, { hotelId: hotel.id })}
                     />
                   ))}
                 </ScrollView>
@@ -165,7 +169,7 @@ export function HomeScreen() {
 
           <View style={styles.sectionHead}>
             <View>
-              <Text style={styles.sectionTitle}>{category === 'All' ? copy.handpicked : copy[category]}</Text>
+              <Text style={styles.sectionTitle}>{category === Category.All ? copy.handpicked : copy[category]}</Text>
               <Text style={styles.sectionMeta}>
                 {homeLoading ? copy.loadingStays : `${stays.length} · ${copy.liveStays}`}
               </Text>
@@ -178,7 +182,7 @@ export function HomeScreen() {
         </View>
       }
       renderItem={({ item }) => (
-        <HotelCard hotel={item} width={cardWidth} onPress={() => navigation.navigate('HotelDetails', { hotelId: item.id })} />
+        <HotelCard hotel={item} width={cardWidth} onPress={() => navigation.navigate(ScreenNames.HotelDetails, { hotelId: item.id })} />
       )}
     />
   );

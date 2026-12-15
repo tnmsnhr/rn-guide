@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { TopBar } from '../components/ui';
+import { ion, TopBar } from '../components/ui';
+import { Icon } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { languages, type LanguageCode } from '../i18n';
 import { colors } from '../theme';
@@ -25,7 +26,7 @@ export function LanguageScreen() {
                 <Text style={styles.native}>{item.native}</Text>
                 <Text style={styles.english}>{item.label}</Text>
               </View>
-              {active ? <Ionicons name="checkmark-circle" size={22} color={colors.forest} /> : null}
+              {active ? <Ionicons name={ion(Icon.CheckmarkCircle)} size={22} color={colors.forest} /> : null}
             </Pressable>
           );
         })}

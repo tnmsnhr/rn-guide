@@ -2,21 +2,25 @@ import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createDrawerNavigator } from "@react-navigation/drawer";
+import { useEffect, useMemo, useRef } from "react";
+import { StackAnimation } from "../constants/enums";
 import { FloatingTabBar } from "../components/FloatingTabBar";
 import { DrawerContent } from "../components/DrawerContent";
-import { BookingDetailsScreen } from "../screens/BookingDetailsScreen";
 import { BookingsScreen } from "../screens/BookingsScreen";
 import { HelpScreen } from "../screens/HelpScreen";
 import { HomeScreen } from "../screens/HomeScreen";
 import { HotelDetailsScreen } from "../screens/HotelDetailsScreen";
 import { LanguageScreen } from "../screens/LanguageScreen";
-import { ProfileScreen } from "../screens/ProfileScreen";
-import { ReferralScreen } from "../screens/ReferralScreen";
 import { ResultsScreen } from "../screens/ResultsScreen";
 import { SavedScreen } from "../screens/SavedScreen";
 import { SearchScreen } from "../screens/SearchScreen";
 import { colors } from "../theme";
-import { linking } from "./linking";
+import { useApp } from "../context/AppContext";
+import { AuthNavigator } from "./AuthNavigator";
+import { SignedInNavigator } from "./signedIn";
+import { createLinking, takeQueuedProtected } from "./linking";
+import { navigationRef, openHome, openRoute } from "./protect";
+import { ScreenNames } from "./routes";
 
 import type {
   DrawerParamList,
@@ -55,9 +59,9 @@ function TabsNavigator() {
         },
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Bookings" component={BookingsScreen} />
-      <Tab.Screen name="Saved" component={SavedScreen} />
+      <Tab.Screen name={ScreenNames.Home} component={HomeScreen} />
+      <Tab.Screen name={ScreenNames.Bookings} component={BookingsScreen} />
+      <Tab.Screen name={ScreenNames.Saved} component={SavedScreen} />
     </Tab.Navigator>
   );
 }
@@ -73,33 +77,65 @@ function DrawerNavigator() {
         swipeEdgeWidth: 56,
       }}
     >
-      <Drawer.Screen name="Tabs" component={TabsNavigator} />
+      <Drawer.Screen name={ScreenNames.Tabs} component={TabsNavigator} />
     </Drawer.Navigator>
   );
 }
 
 export function RootNavigator() {
+  const { isSignedIn, pendingRoute, setPendingRoute } = useApp();
+  const wasSignedIn = useRef(isSignedIn);
+  const linking = useMemo(() => createLinking(isSignedIn), [isSignedIn]);
+
+  useEffect(() => {
+    const queued = takeQueuedProtected();
+    if (queued) setPendingRoute(queued);
+  }, [isSignedIn, setPendingRoute]);
+
+  useEffect(() => {
+    if (!navigationRef.isReady()) return;
+    const signedInNow = !wasSignedIn.current && isSignedIn;
+    const signedOutNow = wasSignedIn.current && !isSignedIn;
+    wasSignedIn.current = isSignedIn;
+    if (signedOutNow) {
+      openHome();
+      return;
+    }
+    if (signedInNow && pendingRoute) {
+      const next = pendingRoute;
+      setPendingRoute(null);
+      openRoute(next);
+    }
+  }, [isSignedIn, pendingRoute, setPendingRoute]);
+
   return (
-    <NavigationContainer theme={navTheme} linking={linking}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
       <Stack.Navigator
+        initialRouteName={ScreenNames.Main}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Stack.Screen name="Main" component={DrawerNavigator} />
+        <Stack.Screen name={ScreenNames.Main} component={DrawerNavigator} />
         <Stack.Screen
-          name="Search"
+          name={ScreenNames.Search}
           component={SearchScreen}
-          options={{ animation: "slide_from_bottom" }}
+          options={{ animation: StackAnimation.SlideFromBottom }}
         />
-        <Stack.Screen name="Results" component={ResultsScreen} />
-        <Stack.Screen name="HotelDetails" component={HotelDetailsScreen} />
-        <Stack.Screen name="BookingDetails" component={BookingDetailsScreen} />
-        <Stack.Screen name="Profile" component={ProfileScreen} />
-        <Stack.Screen name="Help" component={HelpScreen} />
-        <Stack.Screen name="Language" component={LanguageScreen} />
-        <Stack.Screen name="Referral" component={ReferralScreen} />
+        <Stack.Screen name={ScreenNames.Results} component={ResultsScreen} />
+        <Stack.Screen name={ScreenNames.HotelDetails} component={HotelDetailsScreen} />
+        <Stack.Screen name={ScreenNames.Help} component={HelpScreen} />
+        <Stack.Screen name={ScreenNames.Language} component={LanguageScreen} />
+        {isSignedIn ? (
+          <Stack.Screen name={ScreenNames.SignedIn} component={SignedInNavigator} />
+        ) : (
+          <Stack.Screen
+            name={ScreenNames.Auth}
+            component={AuthNavigator}
+            options={{ animation: StackAnimation.SlideFromBottom }}
+          />
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );

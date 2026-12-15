@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton, TopBar } from '../components/ui';
+import { Tone } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
 
@@ -38,7 +39,7 @@ export function ReferralScreen() {
             <PrimaryButton label={copied ? copy.copied : copy.copyCode} onPress={() => void copyCode()} />
           </View>
         </View>
-        <PrimaryButton label={copy.shareCode} tone="clay" onPress={share} />
+        <PrimaryButton label={copy.shareCode} tone={Tone.Clay} onPress={share} />
         <View style={styles.stats}>
           <Stat label={copy.earned} value="$50" />
           <Stat label={copy.friendsJoined} value="2" />

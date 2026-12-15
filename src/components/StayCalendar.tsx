@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ion } from './ui';
+import { A11y, Icon, WEEKDAY_MARKS } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
 import { formatMonth, parseISODate, startOfToday, toISODate } from '../utils/dates';
-
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function monthCells(year: number, month: number): (string | null)[] {
   const firstWeekday = new Date(year, month, 1).getDay();
@@ -60,17 +60,17 @@ export function StayCalendar({
   return (
     <View style={styles.card}>
       <View style={styles.monthRow}>
-        <Pressable accessibilityLabel="Previous month" disabled={atMinMonth} onPress={() => shiftMonth(-1)} style={styles.monthButton}>
-          <Ionicons name="chevron-back" size={18} color={atMinMonth ? colors.line : colors.ink} />
+        <Pressable accessibilityLabel={A11y.PreviousMonth} disabled={atMinMonth} onPress={() => shiftMonth(-1)} style={styles.monthButton}>
+          <Ionicons name={ion(Icon.ChevronBack)} size={18} color={atMinMonth ? colors.line : colors.ink} />
         </Pressable>
         <Text style={styles.month}>{formatMonth(cursor.year, cursor.month)}</Text>
-        <Pressable accessibilityLabel="Next month" onPress={() => shiftMonth(1)} style={styles.monthButton}>
-          <Ionicons name="chevron-forward" size={18} color={colors.ink} />
+        <Pressable accessibilityLabel={A11y.NextMonth} onPress={() => shiftMonth(1)} style={styles.monthButton}>
+          <Ionicons name={ion(Icon.ChevronForward)} size={18} color={colors.ink} />
         </Pressable>
       </View>
       <Text style={styles.hint}>{draftIn ? copy.selectCheckout : copy.selectCheckIn}</Text>
       <View style={styles.weekdays}>
-        {WEEKDAYS.map((day, index) => (
+        {WEEKDAY_MARKS.map((day, index) => (
           <Text key={`${day}-${index}`} style={styles.weekday}>
             {day}
           </Text>

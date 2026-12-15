@@ -4,23 +4,39 @@ import { DrawerContentScrollView } from '@react-navigation/drawer';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../context/AppContext';
+import type { Copy } from '../i18n';
 import { languages } from '../i18n';
+import { openAuth, useProtectedNavigate } from '../navigation/protect';
+import { ScreenNames } from '../navigation/routes';
+import { isSignedInStack } from '../navigation/signedIn';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts } from '../theme';
-import type { IconName } from './ui';
+import { ion } from './ui';
+import { Icon, NavCopy, Role } from '../constants/enums';
 
-const items: { name: 'Help' | 'Language' | 'Referral'; icon: IconName; label: 'help' | 'language' | 'referral' }[] = [
-  { name: 'Help', icon: 'help-circle-outline', label: 'help' },
-  { name: 'Language', icon: 'language-outline', label: 'language' },
-  { name: 'Referral', icon: 'gift-outline', label: 'referral' },
+function drawerLabel(copy: Copy, label: NavCopy) {
+  if (label === NavCopy.Help) return copy.help;
+  if (label === NavCopy.Language) return copy.language;
+  return copy.referral;
+}
+
+const items: { name: ScreenNames.Help | ScreenNames.Language | ScreenNames.Referral; icon: Icon; label: NavCopy }[] = [
+  { name: ScreenNames.Help, icon: Icon.HelpCircleOutline, label: NavCopy.Help },
+  { name: ScreenNames.Language, icon: Icon.LanguageOutline, label: NavCopy.Language },
+  { name: ScreenNames.Referral, icon: Icon.GiftOutline, label: NavCopy.Referral },
 ];
 
 export function DrawerContent({ navigation }: DrawerContentComponentProps) {
-  const { user, copy, language } = useApp();
+  const { user, copy, language, isSignedIn, signOut } = useApp();
+  const openProtected = useProtectedNavigate();
   const current = languages.find((item) => item.code === language);
 
-  const open = (name: 'Profile' | 'Help' | 'Language' | 'Referral') => {
+  const open = (name: ScreenNames.Profile | ScreenNames.Help | ScreenNames.Language | ScreenNames.Referral) => {
     navigation.closeDrawer();
+    if (isSignedInStack(name)) {
+      openProtected({ name });
+      return;
+    }
     navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()?.navigate(name);
   };
 
@@ -29,7 +45,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
       <Text style={styles.brand}>{copy.brand}</Text>
       <Text style={styles.kicker}>{copy.account}</Text>
 
-      <Pressable accessibilityRole="button" onPress={() => open('Profile')} style={styles.profile}>
+      <Pressable accessibilityRole={Role.Button} onPress={() => open(ScreenNames.Profile)} style={styles.profile}>
         <Image source={{ uri: user.avatar }} style={styles.avatar} />
         <View style={styles.profileCopy}>
           <Text style={styles.name} numberOfLines={1}>
@@ -39,25 +55,38 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
             {user.phone}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        <Ionicons name={ion(Icon.ChevronForward)} size={18} color={colors.muted} />
       </Pressable>
 
       <View style={styles.menu}>
         {items.map((item) => (
-          <Pressable key={item.name} accessibilityRole="button" onPress={() => open(item.name)} style={styles.row}>
+          <Pressable key={item.name} accessibilityRole={Role.Button} onPress={() => open(item.name)} style={styles.row}>
             <View style={styles.iconWrap}>
-              <Ionicons name={item.icon} size={20} color={colors.forest} />
+              <Ionicons name={ion(item.icon)} size={20} color={colors.forest} />
             </View>
             <View style={styles.rowCopy}>
-              <Text style={styles.rowLabel}>{copy[item.label]}</Text>
-              {item.name === 'Language' ? <Text style={styles.rowHint}>{current?.native}</Text> : null}
+              <Text style={styles.rowLabel}>{drawerLabel(copy, item.label)}</Text>
+              {item.name === ScreenNames.Language ? <Text style={styles.rowHint}>{current?.native}</Text> : null}
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+            <Ionicons name={ion(Icon.ChevronForward)} size={16} color={colors.muted} />
           </Pressable>
         ))}
       </View>
 
-      <Text style={styles.footer}>{copy.signOutHint}</Text>
+      <Pressable
+        accessibilityRole={Role.Button}
+        onPress={() => {
+          navigation.closeDrawer();
+          if (isSignedIn) signOut();
+          else openAuth();
+        }}
+        style={styles.signOut}
+      >
+        <View style={styles.iconWrap}>
+          <Ionicons name={ion(isSignedIn ? Icon.LogOutOutline : Icon.LogInOutline)} size={20} color={colors.forest} />
+        </View>
+        <Text style={styles.rowLabel}>{isSignedIn ? copy.signOut : copy.login}</Text>
+      </Pressable>
     </DrawerContentScrollView>
   );
 }
@@ -114,10 +143,11 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1 },
   rowLabel: { fontSize: 16, fontWeight: '700', color: colors.ink },
   rowHint: { marginTop: 2, color: colors.muted, fontSize: 12, fontWeight: '600' },
-  footer: {
+  signOut: {
     marginTop: 28,
-    color: colors.muted,
-    fontSize: 12,
-    lineHeight: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
   },
 });

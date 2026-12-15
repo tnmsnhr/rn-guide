@@ -2,9 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { A11y, Icon, Role, Tone } from '../constants/enums';
 import { colors, fonts, shadow } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+export function ion(name: Icon): IconName {
+  return name as IconName;
+}
 
 export function IconButton({
   icon,
@@ -12,19 +17,19 @@ export function IconButton({
   onPress,
   color = colors.ink,
 }: {
-  icon: IconName;
+  icon: Icon;
   label: string;
   onPress: () => void;
   color?: string;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={Role.Button}
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={22} color={color} />
+      <Ionicons name={ion(icon)} size={22} color={color} />
     </Pressable>
   );
 }
@@ -34,27 +39,27 @@ export function PrimaryButton({
   onPress,
   disabled,
   icon,
-  tone = 'forest',
+  tone = Tone.Forest,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  icon?: IconName;
-  tone?: 'forest' | 'clay';
+  icon?: Icon;
+  tone?: Tone;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={Role.Button}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.primary,
-        tone === 'clay' && { backgroundColor: colors.clay },
+        tone === Tone.Clay && { backgroundColor: colors.clay },
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      {icon ? <Ionicons name={icon} size={18} color={colors.white} /> : null}
+      {icon ? <Ionicons name={ion(icon)} size={18} color={colors.white} /> : null}
       <Text style={styles.primaryLabel}>{label}</Text>
     </Pressable>
   );
@@ -74,21 +79,21 @@ export function Stepper({
   return (
     <View style={styles.stepper}>
       <Pressable
-        accessibilityLabel="Decrease"
+        accessibilityLabel={A11y.Decrease}
         disabled={value <= min}
         onPress={() => onChange(value - 1)}
         style={[styles.step, value <= min && styles.disabled]}
       >
-        <Ionicons name="remove" size={18} color={colors.ink} />
+        <Ionicons name={ion(Icon.Remove)} size={18} color={colors.ink} />
       </Pressable>
       <Text style={styles.stepValue}>{value}</Text>
       <Pressable
-        accessibilityLabel="Increase"
+        accessibilityLabel={A11y.Increase}
         disabled={value >= max}
         onPress={() => onChange(value + 1)}
         style={[styles.step, value >= max && styles.disabled]}
       >
-        <Ionicons name="add" size={18} color={colors.ink} />
+        <Ionicons name={ion(Icon.Add)} size={18} color={colors.ink} />
       </Pressable>
     </View>
   );
@@ -108,7 +113,7 @@ export function TopBar({
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-      {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : <View style={styles.iconSpacer} />}
+      {onBack ? <IconButton icon={Icon.ChevronBack} label={A11y.Back} onPress={onBack} /> : <View style={styles.iconSpacer} />}
       <View style={styles.topCopy}>
         <Text style={styles.topTitle} numberOfLines={1}>
           {title}

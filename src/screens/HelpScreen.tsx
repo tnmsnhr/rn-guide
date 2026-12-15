@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TopBar } from '../components/ui';
+import { Contact, LinkScheme } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { faqs } from '../i18n';
 import { colors } from '../theme';
@@ -29,13 +30,13 @@ export function HelpScreen() {
           );
         })}
         <Text style={styles.section}>{copy.contact}</Text>
-        <Pressable onPress={() => void Linking.openURL('mailto:support@marigold.demo')} style={styles.contact}>
+        <Pressable onPress={() => void Linking.openURL(`${LinkScheme.Mailto}${Contact.Email}`)} style={styles.contact}>
           <Text style={styles.contactLabel}>{copy.emailUs}</Text>
-          <Text style={styles.contactValue}>support@marigold.demo</Text>
+          <Text style={styles.contactValue}>{Contact.Email}</Text>
         </Pressable>
-        <Pressable onPress={() => void Linking.openURL('tel:+918045550214')} style={styles.contact}>
+        <Pressable onPress={() => void Linking.openURL(`${LinkScheme.Tel}${Contact.Phone}`)} style={styles.contact}>
           <Text style={styles.contactLabel}>{copy.callUs}</Text>
-          <Text style={styles.contactValue}>+91 80455 50214</Text>
+          <Text style={styles.contactValue}>{Contact.PhoneLabel}</Text>
         </Pressable>
       </ScrollView>
     </View>

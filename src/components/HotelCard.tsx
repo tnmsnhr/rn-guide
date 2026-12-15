@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ion } from './ui';
+import { A11y, Icon, Message, Role } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { colors, shadow } from '../theme';
 import type { Hotel } from '../types';
@@ -18,18 +20,18 @@ export function HotelCard({
   const saved = isSaved(hotel.id);
 
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, shadow.card, { width }]}>
+    <Pressable accessibilityRole={Role.Button} onPress={onPress} style={[styles.card, shadow.card, { width }]}>
       <View>
         <Image source={{ uri: hotel.images[0] }} style={[styles.image, { width }]} />
         <View style={styles.category}>
           <Text style={styles.categoryText}>{copy[hotel.category]}</Text>
         </View>
         <Pressable
-          accessibilityLabel={saved ? 'Remove saved stay' : 'Save stay'}
+          accessibilityLabel={saved ? A11y.RemoveSaved : A11y.SaveStay}
           onPress={() => toggleSaved(hotel.id)}
           style={styles.heart}
         >
-          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={saved ? colors.clay : colors.ink} />
+          <Ionicons name={ion(saved ? Icon.Heart : Icon.HeartOutline)} size={18} color={saved ? colors.clay : colors.ink} />
         </Pressable>
       </View>
       <View style={styles.body}>
@@ -40,8 +42,8 @@ export function HotelCard({
           {placeLabel(hotel)}
         </Text>
         <View style={styles.meta}>
-          <Ionicons name="star" size={13} color={colors.star} />
-          <Text style={styles.rating}>{hotel.rating ? hotel.rating.toFixed(1) : '—'}</Text>
+          <Ionicons name={ion(Icon.Star)} size={13} color={colors.star} />
+          <Text style={styles.rating}>{hotel.rating ? hotel.rating.toFixed(1) : Message.NoRating}</Text>
           {hotel.reviewCount ? <Text style={styles.reviews}>({hotel.reviewCount})</Text> : null}
         </View>
         <Text style={styles.price}>

@@ -1,3 +1,5 @@
+import { DateStyle, Greeting, Locale } from '../constants/enums';
+
 export function startOfToday(): Date {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -32,27 +34,27 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
 }
 
 export function formatShort(iso: string): string {
-  return parseISODate(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return parseISODate(iso).toLocaleDateString(Locale.EnUs, { month: DateStyle.Short, day: DateStyle.Numeric });
 }
 
 export function formatLong(iso: string): string {
-  return parseISODate(iso).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+  return parseISODate(iso).toLocaleDateString(Locale.EnUs, {
+    weekday: DateStyle.Short,
+    month: DateStyle.Short,
+    day: DateStyle.Numeric,
+    year: DateStyle.Numeric,
   });
 }
 
 export function formatMonth(year: number, month: number): string {
-  return new Date(year, month, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return new Date(year, month, 1).toLocaleDateString(Locale.EnUs, { month: DateStyle.Long, year: DateStyle.Numeric });
 }
 
-export function greetingKey(date = new Date()): 'morning' | 'afternoon' | 'evening' {
+export function greetingKey(date = new Date()): Greeting {
   const hour = date.getHours();
-  if (hour < 12) return 'morning';
-  if (hour < 17) return 'afternoon';
-  return 'evening';
+  if (hour < 12) return Greeting.Morning;
+  if (hour < 17) return Greeting.Afternoon;
+  return Greeting.Evening;
 }
 
 export function isISODate(value: string): boolean {

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton, TopBar } from '../components/ui';
+import { Capitalize, KeyboardBehavior, KeyboardTap, KeyboardType, Os, ProfileField } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
 import { isISODate } from '../utils/dates';
@@ -24,7 +25,7 @@ export function ProfileScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const set = (key: 'name' | 'phone' | 'email' | 'dob' | 'city' | 'nationality', value: string) => {
+  const set = (key: ProfileField, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
     setMessage(null);
     setError(null);
@@ -53,25 +54,25 @@ export function ProfileScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === Os.Ios ? KeyboardBehavior.Padding : undefined}>
       <TopBar title={copy.profileTitle} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps={KeyboardTap.Handled}>
         <Image source={{ uri: form.avatar }} style={styles.avatar} />
         <Text style={styles.member}>
           {copy.memberSince} {user.memberSince}
         </Text>
-        <Field label={copy.name} value={form.name} onChangeText={(value) => set('name', value)} />
-        <Field label={copy.phone} value={form.phone} onChangeText={(value) => set('phone', value)} keyboardType="phone-pad" />
+        <Field label={copy.name} value={form.name} onChangeText={(value) => set(ProfileField.Name, value)} />
+        <Field label={copy.phone} value={form.phone} onChangeText={(value) => set(ProfileField.Phone, value)} keyboardType={KeyboardType.Phone} />
         <Field
           label={copy.email}
           value={form.email}
-          onChangeText={(value) => set('email', value)}
-          keyboardType="email-address"
-          autoCapitalize="none"
+          onChangeText={(value) => set(ProfileField.Email, value)}
+          keyboardType={KeyboardType.Email}
+          autoCapitalize={Capitalize.None}
         />
-        <Field label={copy.dob} value={form.dob} onChangeText={(value) => set('dob', value)} placeholder={copy.dobHint} />
-        <Field label={copy.homeCity} value={form.city} onChangeText={(value) => set('city', value)} />
-        <Field label={copy.nationality} value={form.nationality} onChangeText={(value) => set('nationality', value)} />
+        <Field label={copy.dob} value={form.dob} onChangeText={(value) => set(ProfileField.Dob, value)} placeholder={copy.dobHint} />
+        <Field label={copy.homeCity} value={form.city} onChangeText={(value) => set(ProfileField.City, value)} />
+        <Field label={copy.nationality} value={form.nationality} onChangeText={(value) => set(ProfileField.Nationality, value)} />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {message ? <Text style={styles.saved}>{message}</Text> : null}
         <PrimaryButton label={copy.saveProfile} onPress={save} />
@@ -92,8 +93,8 @@ function Field({
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
-  keyboardType?: 'default' | 'email-address' | 'phone-pad';
-  autoCapitalize?: 'none' | 'words';
+  keyboardType?: KeyboardType;
+  autoCapitalize?: Capitalize;
 }) {
   return (
     <View style={styles.field}>

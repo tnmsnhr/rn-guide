@@ -1,4 +1,5 @@
-import type { Category, Hotel } from '../types';
+import { Amenity, HotelId } from '../constants/enums';
+import { Category, type Hotel } from '../types';
 
 const photo = (id: string) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1400&q=80`;
@@ -13,18 +14,18 @@ const review = (id: string, name: string, date: string, rating: number, text: st
 
 export const hotels: Hotel[] = [
   {
-    id: 'palm-house',
+    id: HotelId.PalmHouse,
     name: 'The Palm House',
     city: 'Goa',
     country: 'India',
-    category: 'Beach',
+    category: Category.Beach,
     rating: 4.8,
     reviewCount: 612,
     pricePerNight: 186,
     images: [photo('1507525428034-b723cf961d3e'), photo('1499793983690-e29da59ef1c2')],
     description:
       'A low-slung beach house in Candolim with a shaded pool, late breakfasts, and rooms that open toward the casuarina line.',
-    amenities: ['Wifi', 'Pool', 'Breakfast', 'Ocean view', 'Air conditioning', 'Bar'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Breakfast, Amenity.OceanView, Amenity.AirConditioning, Amenity.Bar],
     address: '12 Candolim Beach Road, Candolim, Goa, India',
     room: 'Garden king',
     reviews: [
@@ -33,18 +34,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'marine-drive',
+    id: HotelId.MarineDrive,
     name: 'Marine Drive Grand',
     city: 'Mumbai',
     country: 'India',
-    category: 'City',
+    category: Category.City,
     rating: 4.6,
     reviewCount: 980,
     pricePerNight: 142,
     images: [photo('1551882547-ff40c63fe5fa'), photo('1568084680786-a84f91d1153c')],
     description:
       'A bay-facing city hotel above Marine Drive, with a brass lobby, compact rooms, and a breakfast spread that starts before the traffic does.',
-    amenities: ['Wifi', 'Breakfast', 'Gym', 'Restaurant', 'Air conditioning', 'Room service'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Gym, Amenity.Restaurant, Amenity.AirConditioning, Amenity.RoomService],
     address: '88 Netaji Subhash Chandra Bose Road, Mumbai, India',
     room: 'Bay queen',
     reviews: [
@@ -52,18 +53,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'haveli',
+    id: HotelId.Haveli,
     name: 'Haveli Amber',
     city: 'Jaipur',
     country: 'India',
-    category: 'Heritage',
+    category: Category.Heritage,
     rating: 4.9,
     reviewCount: 740,
     pricePerNight: 168,
     images: [photo('1590073242678-70ee3fc28e8e'), photo('1582719508461-905c673771fd')],
     description:
       'A restored courtyard haveli near the old city, with hand-painted rooms, a rooftop at sunset, and thalis served in the courtyard.',
-    amenities: ['Wifi', 'Breakfast', 'Restaurant', 'Room service', 'Air conditioning'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Restaurant, Amenity.RoomService, Amenity.AirConditioning],
     address: '4 Gangapole, Old City, Jaipur, India',
     room: 'Courtyard suite',
     reviews: [
@@ -71,18 +72,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'cedar',
+    id: HotelId.Cedar,
     name: 'Cedar & Snow Lodge',
     city: 'Manali',
     country: 'India',
-    category: 'Mountain',
+    category: Category.Mountain,
     rating: 4.7,
     reviewCount: 410,
     pricePerNight: 129,
     images: [photo('1470770841072-f978cf4d019e'), photo('1469796466635-455ede028aca')],
     description:
       'A cedar lodge above the Beas valley with fireplaces, wool throws, and a trail that starts at the garden gate.',
-    amenities: ['Wifi', 'Breakfast', 'Fireplace', 'Parking', 'Restaurant'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Fireplace, Amenity.Parking, Amenity.Restaurant],
     address: 'Old Manali Road, Manali, Himachal Pradesh, India',
     room: 'Valley cabin',
     reviews: [
@@ -90,18 +91,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'lake-palace',
+    id: HotelId.LakePalace,
     name: 'Lake Palace Court',
     city: 'Udaipur',
     country: 'India',
-    category: 'Luxury',
+    category: Category.Luxury,
     rating: 4.9,
     reviewCount: 1104,
     pricePerNight: 310,
     images: [photo('1542314831-068cd1dbfeeb'), photo('1571896349842-33c89424de2d')],
     description:
       'A lakeside court hotel with marble corridors, a quiet pool, and boats that leave for the ghats just after breakfast.',
-    amenities: ['Wifi', 'Pool', 'Spa', 'Breakfast', 'Restaurant', 'Room service'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Spa, Amenity.Breakfast, Amenity.Restaurant, Amenity.RoomService],
     address: 'Lake Pichola Road, Udaipur, Rajasthan, India',
     room: 'Lake suite',
     reviews: [
@@ -109,18 +110,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'backwater',
+    id: HotelId.Backwater,
     name: 'Backwater Villa',
     city: 'Alleppey',
     country: 'India',
-    category: 'Resort',
+    category: Category.Resort,
     rating: 4.8,
     reviewCount: 533,
     pricePerNight: 154,
     images: [photo('1571003123894-1f0594d2b5d9'), photo('1445019980597-93fa8acb246c')],
     description:
       'A coconut-garden villa on the canals, with a private jetty, mosquito nets that actually work, and fish curry at sunset.',
-    amenities: ['Wifi', 'Pool', 'Breakfast', 'Restaurant', 'Air conditioning'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Breakfast, Amenity.Restaurant, Amenity.AirConditioning],
     address: 'Finishing Point Road, Alleppey, Kerala, India',
     room: 'Canal villa',
     reviews: [
@@ -128,18 +129,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'indira',
+    id: HotelId.Indira,
     name: 'Indiranagar House',
     city: 'Bengaluru',
     country: 'India',
-    category: 'City',
+    category: Category.City,
     rating: 4.5,
     reviewCount: 860,
     pricePerNight: 98,
     images: [photo('1618773928121-c32242e63f39'), photo('1631049307264-da0ec9d70304')],
     description:
       'A leafy city house hotel in Indiranagar with a courtyard cafe, firm beds, and rooms set back from the main road.',
-    amenities: ['Wifi', 'Breakfast', 'Cafe', 'Parking', 'Air conditioning'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Cafe, Amenity.Parking, Amenity.AirConditioning],
     address: '18th Main, Indiranagar, Bengaluru, India',
     room: 'Courtyard double',
     reviews: [
@@ -147,18 +148,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'lumiere',
+    id: HotelId.Lumiere,
     name: 'Maison Lumière',
     city: 'Paris',
     country: 'France',
-    category: 'City',
+    category: Category.City,
     rating: 4.7,
     reviewCount: 1502,
     pricePerNight: 274,
     images: [photo('1566073771259-6a8506099945'), photo('1611892440504-42a792e24d32')],
     description:
       'A Left Bank maison with tall windows, a zinc bar, and rooms that feel borrowed from a well-read friend.',
-    amenities: ['Wifi', 'Breakfast', 'Bar', 'Air conditioning', 'Room service'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Bar, Amenity.AirConditioning, Amenity.RoomService],
     address: '14 Rue des Écoles, Paris, France',
     room: 'Seine queen',
     reviews: [
@@ -166,18 +167,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'ubud',
+    id: HotelId.Ubud,
     name: 'Ubud Canopy Resort',
     city: 'Bali',
     country: 'Indonesia',
-    category: 'Resort',
+    category: Category.Resort,
     rating: 4.8,
     reviewCount: 1290,
     pricePerNight: 210,
     images: [photo('1520250497591-112f2f40a3f4'), photo('1522798514-97ceb8c4f1c8')],
     description:
       'Open-air villas in the rice-terrace hills, with a spring-fed pool and breakfast that arrives in a basket.',
-    amenities: ['Wifi', 'Pool', 'Spa', 'Breakfast', 'Restaurant'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Spa, Amenity.Breakfast, Amenity.Restaurant],
     address: 'Jalan Raya Sanggingan, Ubud, Bali, Indonesia',
     room: 'Canopy villa',
     reviews: [
@@ -185,18 +186,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'gion',
+    id: HotelId.Gion,
     name: 'Gion Ryokan',
     city: 'Kyoto',
     country: 'Japan',
-    category: 'Heritage',
+    category: Category.Heritage,
     rating: 4.9,
     reviewCount: 688,
     pricePerNight: 240,
     images: [photo('1582719478250-c89cae4dc85b'), photo('1578683010236-d716f9a3f461')],
     description:
       'A small ryokan on a stone lane in Gion, with tatami rooms, a cedar bath, and kaiseki served at a low table.',
-    amenities: ['Wifi', 'Breakfast', 'Spa', 'Restaurant', 'Room service'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Spa, Amenity.Restaurant, Amenity.RoomService],
     address: 'Shimbashi Lane, Gion, Kyoto, Japan',
     room: 'Tatami room',
     reviews: [
@@ -204,18 +205,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'caldera',
+    id: HotelId.Caldera,
     name: 'Caldera Suites',
     city: 'Santorini',
     country: 'Greece',
     rating: 4.9,
     reviewCount: 2011,
     pricePerNight: 420,
-    category: 'Luxury',
+    category: Category.Luxury,
     images: [photo('1540541338287-41700207dee6'), photo('1506929562872-bb421503ef21')],
     description:
       'Whitewashed suites cut into the Oia cliff, with a plunge pool and a terrace that faces the caldera at dusk.',
-    amenities: ['Wifi', 'Pool', 'Breakfast', 'Ocean view', 'Air conditioning', 'Bar'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Breakfast, Amenity.OceanView, Amenity.AirConditioning, Amenity.Bar],
     address: 'Oia Cliff Path, Santorini, Greece',
     room: 'Caldera suite',
     reviews: [
@@ -223,18 +224,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'hudson',
+    id: HotelId.Hudson,
     name: 'Hudson Loft',
     city: 'New York',
     country: 'USA',
-    category: 'City',
+    category: Category.City,
     rating: 4.4,
     reviewCount: 1760,
     pricePerNight: 289,
     images: [photo('1616594039964-ae9021a400a0'), photo('1600596542815-ffad4c1539a9')],
     description:
       'A brick loft hotel in the West Village with tall windows, a coffee counter, and rooms that feel like a short-let apartment.',
-    amenities: ['Wifi', 'Breakfast', 'Gym', 'Air conditioning', 'Cafe'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Gym, Amenity.AirConditioning, Amenity.Cafe],
     address: '210 West 4th Street, New York, USA',
     room: 'Loft king',
     reviews: [
@@ -242,18 +243,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'marina',
+    id: HotelId.Marina,
     name: 'Marina Pearl',
     city: 'Dubai',
     country: 'UAE',
-    category: 'Luxury',
+    category: Category.Luxury,
     rating: 4.7,
     reviewCount: 1433,
     pricePerNight: 260,
     images: [photo('1512453979798-5ea266f8880c'), photo('1518684079-3c830dcef090')],
     description:
       'A marina tower hotel with floor-to-ceiling glass, a high pool, and a breakfast that runs until early afternoon.',
-    amenities: ['Wifi', 'Pool', 'Gym', 'Spa', 'Breakfast', 'Parking'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Gym, Amenity.Spa, Amenity.Breakfast, Amenity.Parking],
     address: 'Marina Walk, Dubai Marina, Dubai, UAE',
     room: 'Marina king',
     reviews: [
@@ -261,18 +262,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'alfama',
+    id: HotelId.Alfama,
     name: 'Alfama Terrace',
     city: 'Lisbon',
     country: 'Portugal',
-    category: 'City',
+    category: Category.City,
     rating: 4.6,
     reviewCount: 920,
     pricePerNight: 176,
     images: [photo('1455587734955-081b22074882'), photo('1564501049412-61c2a3083791')],
     description:
       'A tiled townhouse in Alfama with a shared terrace over the river and rooms reached by a handsome, slightly steep stair.',
-    amenities: ['Wifi', 'Breakfast', 'Ocean view', 'Cafe', 'Air conditioning'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.OceanView, Amenity.Cafe, Amenity.AirConditioning],
     address: 'Rua dos Remédios 27, Alfama, Lisbon, Portugal',
     room: 'River double',
     reviews: [
@@ -280,18 +281,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'table-bay',
+    id: HotelId.TableBay,
     name: 'Table Bay House',
     city: 'Cape Town',
     country: 'South Africa',
-    category: 'Beach',
+    category: Category.Beach,
     rating: 4.8,
     reviewCount: 705,
     pricePerNight: 198,
     images: [photo('1512917774080-9991f1c4c750'), photo('1476514525535-07fb3b4ae5f1')],
     description:
       'A sea-facing house hotel between the mountain and the Atlantic, with a salt pool and rooms that take the afternoon light.',
-    amenities: ['Wifi', 'Pool', 'Breakfast', 'Ocean view', 'Parking', 'Restaurant'],
+    amenities: [Amenity.Wifi, Amenity.Pool, Amenity.Breakfast, Amenity.OceanView, Amenity.Parking, Amenity.Restaurant],
     address: 'Beach Road, Sea Point, Cape Town, South Africa',
     room: 'Atlantic king',
     reviews: [
@@ -299,18 +300,18 @@ export const hotels: Hotel[] = [
     ],
   },
   {
-    id: 'remarkables',
+    id: HotelId.Remarkables,
     name: 'Remarkables Chalet',
     city: 'Queenstown',
     country: 'New Zealand',
-    category: 'Mountain',
+    category: Category.Mountain,
     rating: 4.8,
     reviewCount: 640,
     pricePerNight: 232,
     images: [photo('1551918120-9739cb430c6d'), photo('1584132967334-10e028bd69f7')],
     description:
       'A timber chalet looking at the Remarkables, with a sauna, a boot room, and a kitchen that will actually cook you breakfast.',
-    amenities: ['Wifi', 'Breakfast', 'Fireplace', 'Spa', 'Parking', 'Restaurant'],
+    amenities: [Amenity.Wifi, Amenity.Breakfast, Amenity.Fireplace, Amenity.Spa, Amenity.Parking, Amenity.Restaurant],
     address: 'Peninsula Road, Kelvin Heights, Queenstown, New Zealand',
     room: 'Peak suite',
     reviews: [
@@ -345,9 +346,9 @@ export function matchesQuery(hotel: Hotel, query: string): boolean {
   return normalized.split(/\s+/).every((part) => haystack.includes(part));
 }
 
-export function filterHotels(query: string, category: Category | 'All' = 'All'): Hotel[] {
+export function filterHotels(query: string, category: Category = Category.All): Hotel[] {
   return hotels.filter((hotel) => {
-    const categoryMatches = category === 'All' || hotel.category === category;
+    const categoryMatches = category === Category.All || hotel.category === category;
     return categoryMatches && matchesQuery(hotel, query);
   });
 }

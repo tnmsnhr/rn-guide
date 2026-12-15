@@ -3,8 +3,10 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { guestsText, nightsText, TopBar } from '../components/ui';
+import { guestsText, ion, nightsText, TopBar } from '../components/ui';
+import { A11y, Icon, SortBy } from '../constants/enums';
 import { useApp } from '../context/AppContext';
+import { ScreenNames } from '../navigation/routes';
 import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 import type { Hotel } from '../types';
@@ -14,14 +16,14 @@ import { money, placeLabel, quoteStay } from '../utils/format';
 export function ResultsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { copy, search, results: liveResults, resultsLoading, resultsError, searchStaysNow } = useApp();
-  const [sort, setSort] = useState<'rating' | 'price'>('rating');
+  const [sort, setSort] = useState<SortBy>(SortBy.Rating);
 
   useEffect(() => {
     void searchStaysNow();
   }, [searchStaysNow]);
 
   const results = useMemo(() => {
-    return [...liveResults].sort((a, b) => (sort === 'price' ? a.pricePerNight - b.pricePerNight : b.rating - a.rating));
+    return [...liveResults].sort((a, b) => (sort === SortBy.Price ? a.pricePerNight - b.pricePerNight : b.rating - a.rating));
   }, [liveResults, sort]);
 
   return (
@@ -32,8 +34,8 @@ export function ResultsScreen() {
         onBack={() => navigation.goBack()}
       />
       <View style={styles.sortRow}>
-        <SortChip label={copy.sortRating} active={sort === 'rating'} onPress={() => setSort('rating')} />
-        <SortChip label={copy.sortPrice} active={sort === 'price'} onPress={() => setSort('price')} />
+        <SortChip label={copy.sortRating} active={sort === SortBy.Rating} onPress={() => setSort(SortBy.Rating)} />
+        <SortChip label={copy.sortPrice} active={sort === SortBy.Price} onPress={() => setSort(SortBy.Price)} />
         <Text style={styles.count}>{results.length}</Text>
       </View>
       {resultsLoading ? <ActivityIndicator color={colors.forest} style={styles.loader} /> : null}
@@ -50,7 +52,7 @@ export function ResultsScreen() {
           )
         }
         renderItem={({ item }) => (
-          <ResultRow hotel={item} onPress={() => navigation.navigate('HotelDetails', { hotelId: item.id })} />
+          <ResultRow hotel={item} onPress={() => navigation.navigate(ScreenNames.HotelDetails, { hotelId: item.id })} />
         )}
       />
     </View>
@@ -78,15 +80,15 @@ function ResultRow({ hotel, onPress }: { hotel: Hotel; onPress: () => void }) {
           <Text style={styles.name} numberOfLines={2}>
             {hotel.name}
           </Text>
-          <Pressable accessibilityLabel="Save" onPress={() => toggleSaved(hotel.id)} hitSlop={8}>
-            <Ionicons name={saved ? 'heart' : 'heart-outline'} size={20} color={saved ? colors.clay : colors.ink} />
+          <Pressable accessibilityLabel={A11y.Save} onPress={() => toggleSaved(hotel.id)} hitSlop={8}>
+            <Ionicons name={ion(saved ? Icon.Heart : Icon.HeartOutline)} size={20} color={saved ? colors.clay : colors.ink} />
           </Pressable>
         </View>
         <Text style={styles.meta}>
           {placeLabel(hotel)} · {copy[hotel.category]}
         </Text>
         <View style={styles.rating}>
-          <Ionicons name="star" size={13} color={colors.star} />
+          <Ionicons name={ion(Icon.Star)} size={13} color={colors.star} />
           <Text style={styles.ratingText}>
             {hotel.rating ? hotel.rating.toFixed(1) : '—'}
             {hotel.reviewCount ? ` (${hotel.reviewCount})` : ''}

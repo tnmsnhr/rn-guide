@@ -1,17 +1,24 @@
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, type CompositeNavigationProp, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guestsText, nightsText, TopBar } from '../components/ui';
+import { AlertKind, BookingStatus, Message } from '../constants/enums';
 import { useApp } from '../context/AppContext';
-import type { RootStackParamList } from '../navigation/types';
+import { ScreenNames } from '../navigation/routes';
+import type { RootStackParamList, SignedInStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 import { formatLong, todayISO } from '../utils/dates';
 import { money, placeLabel, quoteStay, stayQuote } from '../utils/format';
 
+type BookingNavigation = CompositeNavigationProp<
+  NativeStackNavigationProp<SignedInStackParamList, ScreenNames.BookingDetails>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
+
 export function BookingDetailsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, 'BookingDetails'>>();
+  const navigation = useNavigation<BookingNavigation>();
+  const route = useRoute<RouteProp<SignedInStackParamList, ScreenNames.BookingDetails>>();
   const insets = useSafeAreaInsets();
   const { copy, bookings, cancelBooking, user, lookupHotel } = useApp();
   const booking = bookings.find((item) => item.id === route.params.bookingId);
@@ -21,21 +28,21 @@ export function BookingDetailsScreen() {
     return (
       <View style={styles.screen}>
         <TopBar title={copy.bookings} onBack={() => navigation.goBack()} />
-        <Text style={styles.missing}>This booking is not on this device.</Text>
+        <Text style={styles.missing}>{Message.MissingBooking}</Text>
       </View>
     );
   }
 
   const quote = hotel.stayTotal != null ? quoteStay(hotel, booking.checkIn, booking.checkOut) : stayQuote(hotel.pricePerNight, booking.checkIn, booking.checkOut);
-  const upcoming = booking.status === 'upcoming' && booking.checkOut >= todayISO();
-  const statusLabel = booking.status === 'cancelled' ? copy.cancelled : upcoming ? copy.confirmed : copy.completed;
+  const upcoming = booking.status === BookingStatus.Upcoming && booking.checkOut >= todayISO();
+  const statusLabel = booking.status === BookingStatus.Cancelled ? copy.cancelled : upcoming ? copy.confirmed : copy.completed;
 
   const cancel = () => {
     Alert.alert(copy.cancelTitle, copy.cancelBody, [
-      { text: copy.keepStay, style: 'cancel' },
+      { text: copy.keepStay, style: AlertKind.Cancel },
       {
         text: copy.cancelStay,
-        style: 'destructive',
+        style: AlertKind.Destructive,
         onPress: () => cancelBooking(booking.id),
       },
     ]);
@@ -48,7 +55,7 @@ export function BookingDetailsScreen() {
         <Image source={{ uri: hotel.images[0] }} style={styles.hero} />
         <Text style={styles.name}>{hotel.name}</Text>
         <Text style={styles.place}>{placeLabel(hotel)}</Text>
-        <Pressable onPress={() => navigation.navigate('HotelDetails', { hotelId: hotel.id })}>
+        <Pressable onPress={() => navigation.navigate(ScreenNames.HotelDetails, { hotelId: hotel.id })}>
           <Text style={styles.link}>{copy.viewStay}</Text>
         </Pressable>
 

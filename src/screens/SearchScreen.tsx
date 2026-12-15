@@ -4,9 +4,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StayCalendar } from '../components/StayCalendar';
-import { guestsText, PrimaryButton, Stepper, TopBar } from '../components/ui';
+import { guestsText, ion, PrimaryButton, Stepper, TopBar } from '../components/ui';
+import { A11y, Capitalize, Icon, KeyboardTap, LocationError, ReturnKey, Role } from '../constants/enums';
 import { useApp } from '../context/AppContext';
 import { POPULAR_CITIES } from '../data/hotels';
+import { ScreenNames } from '../navigation/routes';
 import type { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 
@@ -19,32 +21,32 @@ export function SearchScreen() {
   return (
     <View style={styles.screen}>
       <TopBar title={copy.whereNext} onBack={() => navigation.goBack()} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps={KeyboardTap.Handled} showsVerticalScrollIndicator={false}>
         <Text style={styles.label}>{copy.whereTo}</Text>
         <View style={styles.inputWrap}>
-          <Ionicons name="search" size={18} color={colors.muted} />
+          <Ionicons name={ion(Icon.Search)} size={18} color={colors.muted} />
           <TextInput
             value={search.location}
             onChangeText={(location) => setSearch({ location })}
             placeholder={copy.searchDestinations}
             placeholderTextColor={colors.muted}
             style={styles.input}
-            autoCapitalize="words"
+            autoCapitalize={Capitalize.Words}
             autoCorrect={false}
-            returnKeyType="search"
+            returnKeyType={ReturnKey.Search}
           />
           {search.location ? (
-            <Pressable accessibilityLabel="Clear" onPress={() => setSearch({ location: '' })}>
-              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            <Pressable accessibilityLabel={A11y.Clear} onPress={() => setSearch({ location: '' })}>
+              <Ionicons name={ion(Icon.CloseCircle)} size={18} color={colors.muted} />
             </Pressable>
           ) : null}
         </View>
         <Pressable onPress={() => void detectLocation()} style={styles.locate}>
-          <Ionicons name="navigate" size={16} color={colors.forest} />
+          <Ionicons name={ion(Icon.Navigate)} size={16} color={colors.forest} />
           <Text style={styles.locateLabel}>{locating ? copy.locating : copy.useMyLocation}</Text>
         </Pressable>
         {locationError ? (
-          <Text style={styles.error}>{locationError === 'denied' ? copy.locDenied : copy.locFailed}</Text>
+          <Text style={styles.error}>{locationError === LocationError.Denied ? copy.locDenied : copy.locFailed}</Text>
         ) : null}
 
         <Text style={styles.label}>{copy.popular}</Text>
@@ -54,7 +56,7 @@ export function SearchScreen() {
             return (
               <Pressable
                 key={city}
-                accessibilityRole="button"
+                accessibilityRole={Role.Button}
                 onPress={() => setSearch({ location: city })}
                 style={[styles.city, active && styles.cityOn]}
               >
@@ -82,9 +84,9 @@ export function SearchScreen() {
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton
           label={copy.searchStays}
-          icon="search"
+          icon={Icon.Search}
           disabled={!ready}
-          onPress={() => navigation.navigate('Results')}
+          onPress={() => navigation.navigate(ScreenNames.Results)}
         />
       </View>
     </View>

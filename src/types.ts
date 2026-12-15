@@ -1,7 +1,9 @@
-export const CATEGORIES = ['All', 'Beach', 'City', 'Mountain', 'Luxury', 'Heritage', 'Resort'] as const;
+import { BookingStatus, CATEGORIES, Category } from './constants/enums';
 
-export type CategoryFilter = (typeof CATEGORIES)[number];
-export type Category = Exclude<CategoryFilter, 'All'>;
+export { BookingStatus, CATEGORIES, Category };
+
+export type CategoryFilter = Category;
+export type StayCategory = Exclude<Category, Category.All>;
 
 export type Review = {
   id: string;
@@ -16,7 +18,7 @@ export type Hotel = {
   name: string;
   city: string;
   country: string;
-  category: Category;
+  category: StayCategory;
   rating: number;
   reviewCount: number;
   pricePerNight: number;
@@ -36,8 +38,6 @@ export type Hotel = {
   stars?: number | null;
   photosReady?: boolean;
 };
-
-export type BookingStatus = 'upcoming' | 'completed' | 'cancelled';
 
 export type Booking = {
   id: string;

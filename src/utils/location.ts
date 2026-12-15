@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
+import { LocationError } from '../constants/enums';
 
 type NominatimResponse = {
   address?: {
@@ -14,7 +15,7 @@ type NominatimResponse = {
 export async function detectCity(): Promise<string> {
   const permission = await Location.requestForegroundPermissionsAsync();
   if (permission.status !== 'granted') {
-    throw new Error('denied');
+    throw new Error(LocationError.Denied);
   }
 
   const position = await Location.getCurrentPositionAsync({
@@ -27,7 +28,7 @@ export async function detectCity(): Promise<string> {
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`,
       { headers: { Accept: 'application/json' } },
     );
-    if (!response.ok) throw new Error('failed');
+    if (!response.ok) throw new Error(LocationError.Failed);
     const data = (await response.json()) as NominatimResponse;
     const city =
       data.address?.city ||
@@ -35,13 +36,13 @@ export async function detectCity(): Promise<string> {
       data.address?.village ||
       data.address?.municipality ||
       data.address?.state;
-    if (!city) throw new Error('failed');
+    if (!city) throw new Error(LocationError.Failed);
     return city;
   }
 
   const places = await Location.reverseGeocodeAsync({ latitude, longitude });
   const place = places[0];
   const city = place?.city || place?.district || place?.subregion || place?.region;
-  if (!city) throw new Error('failed');
+  if (!city) throw new Error(LocationError.Failed);
   return city;
 }

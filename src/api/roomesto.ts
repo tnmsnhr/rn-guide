@@ -1,31 +1,43 @@
-import type { Category, CategoryFilter, Hotel } from '../types';
+import {
+  Amenity,
+  Category,
+  Currency,
+  FallbackPhoto,
+  Language,
+  MealPlan,
+  HttpHeader,
+  MealToken,
+  Message,
+  RoomestoApi,
+  RoomestoStatus,
+  StayError,
+} from '../constants/enums';
+import type { CategoryFilter, Hotel, StayCategory } from '../types';
 import { nightsBetween } from '../utils/dates';
 
-const SEARCH_URL = 'https://roomesto.com/ai/hotels';
-
 const FALLBACK_PHOTOS = [
-  'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=80',
-  'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1400&q=80',
-  'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1400&q=80',
-  'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=1400&q=80',
-  'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1400&q=80',
-  'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1400&q=80',
+  FallbackPhoto.One,
+  FallbackPhoto.Two,
+  FallbackPhoto.Three,
+  FallbackPhoto.Four,
+  FallbackPhoto.Five,
+  FallbackPhoto.Six,
 ];
 
-const AMENITY_MAP: [RegExp, string][] = [
-  [/wi-?fi/i, 'Wifi'],
-  [/pool/i, 'Pool'],
-  [/spa/i, 'Spa'],
-  [/breakfast/i, 'Breakfast'],
-  [/gym|fitness/i, 'Gym'],
-  [/parking/i, 'Parking'],
-  [/air conditioning|air-conditioned/i, 'Air conditioning'],
-  [/restaurant/i, 'Restaurant'],
-  [/\bbar\b/i, 'Bar'],
-  [/beach|ocean|sea view/i, 'Ocean view'],
-  [/fireplace/i, 'Fireplace'],
-  [/room service/i, 'Room service'],
-  [/cafe|coffee/i, 'Cafe'],
+const AMENITY_MAP: [RegExp, Amenity][] = [
+  [/wi-?fi/i, Amenity.Wifi],
+  [/pool/i, Amenity.Pool],
+  [/spa/i, Amenity.Spa],
+  [/breakfast/i, Amenity.Breakfast],
+  [/gym|fitness/i, Amenity.Gym],
+  [/parking/i, Amenity.Parking],
+  [/air conditioning|air-conditioned/i, Amenity.AirConditioning],
+  [/restaurant/i, Amenity.Restaurant],
+  [/\bbar\b/i, Amenity.Bar],
+  [/beach|ocean|sea view/i, Amenity.OceanView],
+  [/fireplace/i, Amenity.Fireplace],
+  [/room service/i, Amenity.RoomService],
+  [/cafe|coffee/i, Amenity.Cafe],
 ];
 
 type RoomestoTax = {
@@ -65,9 +77,9 @@ export type StaySearch = {
 };
 
 export class StaySearchError extends Error {
-  code: 'not_found' | 'invalid' | 'unavailable' | 'failed';
+  code: StayError;
 
-  constructor(code: StaySearchError['code'], message: string) {
+  constructor(code: StayError, message: string) {
     super(message);
     this.code = code;
   }
@@ -86,21 +98,21 @@ function fallbackImages(id: string): string[] {
   return [0, 1, 2].map((offset) => FALLBACK_PHOTOS[(start + offset) % FALLBACK_PHOTOS.length]);
 }
 
-function inferCategory(name: string, address: string, stars: number | null, price: number): Category {
+function inferCategory(name: string, address: string, stars: number | null, price: number): StayCategory {
   const text = `${name} ${address}`.toLowerCase();
   const starCount = stars ?? 0;
-  if (starCount >= 5 || (starCount >= 4 && price >= 150) || price >= 220) return 'Luxury';
-  if (/beach|seaside|ocean|coast|shore/.test(text)) return 'Beach';
-  if (/resort|villa|spa/.test(text)) return 'Resort';
-  if (/palace|heritage|haveli|ryokan|riad|\bfort\b/.test(text)) return 'Heritage';
-  if (/mountain|alpine|chalet|hill station|\bsnow\b/.test(text)) return 'Mountain';
-  return 'City';
+  if (starCount >= 5 || (starCount >= 4 && price >= 150) || price >= 220) return Category.Luxury;
+  if (/beach|seaside|ocean|coast|shore/.test(text)) return Category.Beach;
+  if (/resort|villa|spa/.test(text)) return Category.Resort;
+  if (/palace|heritage|haveli|ryokan|riad|\bfort\b/.test(text)) return Category.Heritage;
+  if (/mountain|alpine|chalet|hill station|\bsnow\b/.test(text)) return Category.Mountain;
+  return Category.City;
 }
 
 function mealAmenity(meal?: string | null): string[] {
-  if (!meal || meal === 'room_only') return [];
-  if (meal.includes('breakfast')) return ['Breakfast'];
-  if (meal.includes('board') || meal.includes('inclusive')) return ['Breakfast', 'Restaurant'];
+  if (!meal || meal === MealPlan.RoomOnly) return [];
+  if (meal.includes(MealToken.Breakfast)) return [Amenity.Breakfast];
+  if (meal.includes(MealToken.Board) || meal.includes(MealToken.Inclusive)) return [Amenity.Breakfast, Amenity.Restaurant];
   return [];
 }
 
@@ -117,7 +129,7 @@ function mapAmenities(names: string[]): string[] {
 function extraTaxesUsd(taxes: RoomestoTax[] | undefined): number {
   if (!taxes?.length) return 0;
   return taxes.reduce((sum, tax) => {
-    if (tax.currency && tax.currency !== 'USD') return sum;
+    if (tax.currency && tax.currency !== Currency.Usd) return sum;
     return sum + (tax.amount ?? 0);
   }, 0);
 }
@@ -149,16 +161,20 @@ function mapResult(
     pricePerNight: price || (item.price?.total ?? 0) / nights,
     images: fallbackImages(id),
     description: [
-      item.room?.name ? `${item.room.name}.` : null,
-      meal && meal !== 'room_only' ? `Meal plan: ${meal.replaceAll('_', ' ')}.` : 'Room only.',
-      item.cancellation?.type ? `Cancellation: ${item.cancellation.type.replaceAll('_', ' ')}.` : null,
+      item.room?.name ? `${item.room.name}${Message.Period}` : null,
+      meal && meal !== MealPlan.RoomOnly
+        ? `${Message.MealPlanPrefix}${meal.replaceAll(Message.Underscore, Message.Space)}${Message.Period}`
+        : Message.RoomOnly,
+      item.cancellation?.type
+        ? `${Message.CancellationPrefix}${item.cancellation.type.replaceAll(Message.Underscore, Message.Space)}${Message.Period}`
+        : null,
       address,
     ]
       .filter(Boolean)
-      .join(' '),
+      .join(Message.Space),
     amenities: mealAmenity(meal),
     address,
-    room: item.room?.name?.trim() || 'Standard room',
+    room: item.room?.name?.trim() || Message.StandardRoom,
     reviews: [],
     stayTotal: item.price?.total,
     stayCheckIn: search.checkIn,
@@ -173,14 +189,14 @@ function mapResult(
 }
 
 export function matchesCategory(hotel: Hotel, category: CategoryFilter): boolean {
-  if (category === 'All') return true;
+  if (category === Category.All) return true;
   if (hotel.category === category) return true;
   const text = `${hotel.name} ${hotel.address} ${hotel.description}`.toLowerCase();
-  if (category === 'Beach') return /beach|sea|ocean|coast/.test(text);
-  if (category === 'Resort') return /resort|villa/.test(text);
-  if (category === 'Luxury') return (hotel.stars ?? 0) >= 4 || hotel.pricePerNight >= 140;
-  if (category === 'Heritage') return /palace|heritage|haveli|ryokan|riad|\bfort\b/.test(text);
-  if (category === 'Mountain') return /mountain|alpine|chalet|hill station|\bsnow\b/.test(text);
+  if (category === Category.Beach) return /beach|sea|ocean|coast/.test(text);
+  if (category === Category.Resort) return /resort|villa/.test(text);
+  if (category === Category.Luxury) return (hotel.stars ?? 0) >= 4 || hotel.pricePerNight >= 140;
+  if (category === Category.Heritage) return /palace|heritage|haveli|ryokan|riad|\bfort\b/.test(text);
+  if (category === Category.Mountain) return /mountain|alpine|chalet|hill station|\bsnow\b/.test(text);
   return false;
 }
 
@@ -193,29 +209,29 @@ export async function searchStays(search: StaySearch): Promise<Hotel[]> {
     checkin: search.checkIn,
     checkout: search.checkOut,
     adults: String(Math.min(6, Math.max(1, search.guests))),
-    currency: 'USD',
-    limit: '20',
-    lang: 'en',
-    format: 'json',
+    currency: Currency.Usd,
+    limit: RoomestoApi.Limit,
+    lang: Language.En,
+    format: RoomestoApi.Format,
   });
-  if (search.minPrice != null) params.set('min_price', String(search.minPrice));
+  if (search.minPrice != null) params.set(RoomestoApi.MinPrice, String(search.minPrice));
 
-  const response = await fetch(`${SEARCH_URL}?${params.toString()}`, {
-    headers: { Accept: 'application/json' },
+  const response = await fetch(`${RoomestoApi.SearchUrl}?${params.toString()}`, {
+    headers: { [HttpHeader.Accept]: RoomestoApi.Accept },
   });
   const data = (await response.json()) as RoomestoResponse;
 
-  if (data.status === 'destination_not_found' || response.status === 404) {
-    throw new StaySearchError('not_found', 'No destination matched that search.');
+  if (data.status === RoomestoStatus.DestinationNotFound || response.status === 404) {
+    throw new StaySearchError(StayError.NotFound, Message.NoDestination);
   }
-  if (data.status === 'invalid_request' || response.status === 400) {
-    throw new StaySearchError('invalid', data.errors?.[0]?.message || 'Those dates or guests cannot be searched.');
+  if (data.status === RoomestoStatus.InvalidRequest || response.status === 400) {
+    throw new StaySearchError(StayError.Invalid, data.errors?.[0]?.message || Message.InvalidSearch);
   }
-  if (data.status === 'provider_unavailable' || response.status === 503) {
-    throw new StaySearchError('unavailable', 'Live hotel search is unavailable right now.');
+  if (data.status === RoomestoStatus.ProviderUnavailable || response.status === 503) {
+    throw new StaySearchError(StayError.Unavailable, Message.SearchUnavailable);
   }
-  if (!response.ok || (data.status && data.status !== 'ok' && data.status !== 'no_results')) {
-    throw new StaySearchError('failed', 'Could not load live stays.');
+  if (!response.ok || (data.status && data.status !== RoomestoStatus.Ok && data.status !== RoomestoStatus.NoResults)) {
+    throw new StaySearchError(StayError.Failed, Message.LoadStaysFailed);
   }
 
   const destinationName = data.destination?.name || destination;
@@ -230,9 +246,9 @@ function photoUrls(html: string): string[] {
   const urls: string[] = [];
   for (const raw of matches) {
     const url = raw
-      .replace('https://cdn.ostrovok.ru/', 'https://cdn.worldota.net/')
-      .replace(/\/t\/\d+x\d+\//, '/t/1024x768/');
-    const key = url.split('/content/')[1] ?? url;
+      .replace(RoomestoApi.Ostrovok, RoomestoApi.Worldota)
+      .replace(/\/t\/\d+x\d+\//, RoomestoApi.Large);
+    const key = url.split(RoomestoApi.Content)[1] ?? url;
     if (seen.has(key)) continue;
     seen.add(key);
     urls.push(url);
@@ -259,8 +275,8 @@ function readHotelPage(html: string): {
     };
     if (data.image) {
       const hero = data.image
-        .replace('https://cdn.ostrovok.ru/', 'https://cdn.worldota.net/')
-        .replace(/\/t\/\d+x\d+\//, '/t/1024x768/');
+        .replace(RoomestoApi.Ostrovok, RoomestoApi.Worldota)
+        .replace(/\/t\/\d+x\d+\//, RoomestoApi.Large);
       if (!images.includes(hero)) images.unshift(hero);
     }
     return {
